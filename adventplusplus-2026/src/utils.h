@@ -1,7 +1,11 @@
 #pragma once
 
+#include <charconv>
+#include <format>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace aoc {
@@ -25,6 +29,19 @@ std::vector<std::string_view> lines(std::string_view text);
 
 // Words of `text`, separated by any amount of whitespace.
 std::vector<std::string_view> split_whitespace(std::string_view text);
+
+// `text` as a number, like Rust's str::parse. Throws std::invalid_argument
+// unless all of `text` is a number that fits in T.
+template <typename T>
+T parse(std::string_view text) {
+  T value{};
+  const char* const end = text.data() + text.size();
+  const auto [ptr, ec] = std::from_chars(text.data(), end, value);
+  if (ec != std::errc() || ptr != end) {
+    throw std::invalid_argument(std::format("Not a valid number: \"{}\"", text));
+  }
+  return value;
+}
 
 using Solution = void (*)();
 
