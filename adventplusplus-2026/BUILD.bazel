@@ -1,0 +1,67 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "utils",
+    srcs = ["src/utils.cpp"],
+    hdrs = ["src/utils.h"],
+    deps = ["@rules_cc//cc/runfiles"],
+)
+
+cc_test(
+    name = "utils_test",
+    size = "small",
+    srcs = ["src/utils_test.cpp"],
+    deps = [
+        ":utils",
+        "@googletest//:gtest_main",
+    ],
+)
+
+# Every src/days/dayNN.cpp becomes:
+#   :dayNN       the solution, linked into //:aoc
+#   :dayNN_test  its AOC_TEST section, run against inputs/dayNN_test*.txt
+DAYS = [
+    src.removeprefix("src/days/").removesuffix(".cpp")
+    for src in glob(["src/days/day*.cpp"])
+]
+
+[
+    cc_library(
+        name = day,
+        srcs = ["src/days/%s.cpp" % day],
+        deps = [":utils"],
+        # Keep the solution's self-registration although nothing references it.
+        alwayslink = True,
+    )
+    for day in DAYS
+]
+
+[
+    cc_test(
+        name = day + "_test",
+        size = "small",
+        srcs = ["src/days/%s.cpp" % day],
+        data = glob(
+            ["inputs/%s_test*.txt" % day],
+            allow_empty = True,
+        ),
+        local_defines = ["AOC_TEST"],
+        deps = [
+            ":utils",
+            "@googletest//:gtest_main",
+        ],
+    )
+    for day in DAYS
+]
+
+cc_binary(
+    name = "aoc",
+    srcs = ["src/main.cpp"],
+    data = glob(
+        ["inputs/*.txt"],
+        exclude = ["inputs/*_test*.txt"],
+    ),
+    deps = [":utils"] + [":" + day for day in DAYS],
+)

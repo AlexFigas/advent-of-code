@@ -1,0 +1,11 @@
+module(name = "adventplusplus-2026")
+
+bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+
+# Fully hermetic LLVM toolchain (clang + lld + libc++). The C/C++ runtimes and
+# glibc stubs are built from pinned sources, so no host compiler, sysroot,
+# headers or libraries are ever used.
+bazel_dep(name = "llvm", version = "0.8.27")
+
+register_toolchains("@llvm//toolchain:all")

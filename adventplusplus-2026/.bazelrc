@@ -1,0 +1,36 @@
+# --- Hermeticity -------------------------------------------------------------
+
+# Never auto-detect a C/C++ toolchain from the host (e.g. /usr/bin/gcc): the
+# hermetic LLVM toolchain from MODULE.bazel is the only one available.
+common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
+common --repo_env=BAZEL_NO_APPLE_CPP_TOOLCHAIN=1
+
+# Actions and tests get a fixed environment instead of inheriting the shell's
+# (PATH, LD_LIBRARY_PATH, CC, ...).
+common --incompatible_strict_action_env
+
+# Every action and test runs sandboxed, where its working tree only holds its
+# declared inputs, and without network access; never fall back to running
+# unsandboxed.
+common --spawn_strategy=sandboxed
+common --nosandbox_default_allow_network
+
+# `--config=hermetic` also hides the host filesystem from every action and
+# test, proving that nothing but their declared inputs is used. Only the glibc
+# runtime (to start dynamically linked programs) and /usr/bin (bash for
+# Bazel's own test runner) are exposed. Paths are for x86_64 Debian/Ubuntu.
+common:hermetic --experimental_use_hermetic_linux_sandbox
+common:hermetic --sandbox_add_mount_pair=/usr/lib64:/lib64
+common:hermetic --sandbox_add_mount_pair=/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu
+common:hermetic --sandbox_add_mount_pair=/usr/bin
+
+# --- C++ ---------------------------------------------------------------------
+
+common --cxxopt=-std=c++23
+
+# --- Testing -----------------------------------------------------------------
+
+common --test_output=errors
+
+# Personal, uncommitted overrides.
+try-import %workspace%/.bazelrc.user
