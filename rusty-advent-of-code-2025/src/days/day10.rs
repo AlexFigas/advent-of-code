@@ -1,5 +1,5 @@
 use crate::utils::*;
-// use std::collections::{HashSet, VecDeque};
+use std::collections::HashMap;
 
 pub fn run() {
     let input = read_input(10);
@@ -151,48 +151,73 @@ fn solve_part1(indicator: &[bool], buttons: &[Vec<usize>]) -> u64 {
     if min_presses == inf { inf } else { min_presses }
 }
 
-// ---------- Part 2: BFS ----------
-// fn solve_part2(buttons: &[Vec<usize>], joltage: &[usize]) -> u64 {
-//     let n_counters = joltage.len();
-//     let start: Vec<usize> = vec![0; n_counters];
-//     let target: Vec<usize> = joltage.to_vec();
+// ---------- Part 2: Halving by parity ----------
+// Split any solution as x = p + 2y, where p holds the buttons pressed an odd number of times.
+// Pressing p once must give every counter its target's parity (the part 1 problem), and y must
+// then solve the halved target (target - A·p) / 2, so
+//   presses(target) = min over such p of |p| + 2 * presses((target - A·p) / 2)
+fn solve_part2(buttons: &[Vec<usize>], joltage: &[usize]) -> u64 {
+    let n_counters = joltage.len();
+    let inf = u64::from(u32::MAX);
 
-//     let mut queue: VecDeque<(Vec<usize>, u64)> = VecDeque::new();
-//     queue.push_back((start.clone(), 0));
-//     let mut visited: HashSet<Vec<usize>> = HashSet::new();
-//     visited.insert(start.clone());
+    // Counter increments from pressing each subset of buttons once.
+    let n_subsets = 1usize << buttons.len();
+    let mut increments: Vec<Vec<usize>> = vec![vec![0; n_counters]; n_subsets];
+    for mask in 1..n_subsets {
+        let mut inc = increments[mask & (mask - 1)].clone();
+        for &counter in &buttons[mask.trailing_zeros() as usize] {
+            if counter < n_counters {
+                inc[counter] += 1;
+            }
+        }
+        increments[mask] = inc;
+    }
 
-//     let max_cost: usize = joltage.iter().sum::<usize>() * 2;
+    // Fewest presses for each distinct increment, grouped by the increment's parity.
+    let mut cheapest: HashMap<Vec<usize>, u64> = HashMap::new();
+    for (mask, inc) in increments.into_iter().enumerate() {
+        let presses = u64::from(mask.count_ones());
+        let best = cheapest.entry(inc).or_insert(presses);
+        *best = (*best).min(presses);
+    }
+    let mut by_parity: HashMap<Vec<bool>, Vec<(Vec<usize>, u64)>> = HashMap::new();
+    for (inc, presses) in cheapest {
+        let parity = inc.iter().map(|&v| v % 2 == 1).collect();
+        by_parity.entry(parity).or_default().push((inc, presses));
+    }
 
-//     while let Some((current, presses)) = queue.pop_front() {
-//         if current == target {
-//             return presses;
-//         }
-//         if presses as usize > max_cost {
-//             continue;
-//         }
-//         if current.iter().zip(target.iter()).any(|(&c, &t)| c > t) {
-//             continue;
-//         }
-//         for button in buttons {
-//             let mut next_state = current.clone();
-//             for &idx in button {
-//                 if idx < n_counters {
-//                     next_state[idx] += 1;
-//                 }
-//             }
-//             if next_state.iter().zip(target.iter()).any(|(&c, &t)| c > t) {
-//                 continue;
-//             }
-//             if !visited.contains(&next_state) {
-//                 visited.insert(next_state.clone());
-//                 queue.push_back((next_state, presses + 1));
-//             }
-//         }
-//     }
+    let mut memo: HashMap<Vec<usize>, Option<u64>> = HashMap::new();
+    fewest_presses(joltage, &by_parity, &mut memo).unwrap_or(inf)
+}
 
-//     u64::from(u32::MAX)
-// }
+fn fewest_presses(
+    target: &[usize],
+    by_parity: &HashMap<Vec<bool>, Vec<(Vec<usize>, u64)>>,
+    memo: &mut HashMap<Vec<usize>, Option<u64>>,
+) -> Option<u64> {
+    if target.iter().all(|&t| t == 0) {
+        return Some(0);
+    }
+    if let Some(&known) = memo.get(target) {
+        return known;
+    }
+
+    let parity: Vec<bool> = target.iter().map(|&t| t % 2 == 1).collect();
+    let mut best: Option<u64> = None;
+    for (inc, presses) in by_parity.get(&parity).into_iter().flatten() {
+        if inc.iter().zip(target).any(|(&i, &t)| i > t) {
+            continue;
+        }
+        let half: Vec<usize> = target.iter().zip(inc).map(|(&t, &i)| (t - i) / 2).collect();
+        if let Some(rest) = fewest_presses(&half, by_parity, memo) {
+            let total = presses + 2 * rest;
+            best = Some(best.map_or(total, |b| b.min(total)));
+        }
+    }
+
+    memo.insert(target.to_vec(), best);
+    best
+}
 
 fn part1(input: &str) -> u128 {
     let mut vals: u128 = 0;
@@ -206,19 +231,16 @@ fn part1(input: &str) -> u128 {
     vals
 }
 
-fn part2(_input: &str) -> u128 {
-    // This part gets stuck, so I solved it using python
-    return 0u128;
-
-    // let mut vals: u128 = 0;
-    // for line in input.lines() {
-    //     if line.trim().is_empty() { continue; }
-    //     let (_ind, buttons, joltage) = parse_line(line);
-    //     let r = solve_part2(&buttons, &joltage);
-    //     let add = if r == u64::from(u32::MAX) { 0 } else { r as u128 };
-    //     vals += add;
-    // }
-    // vals
+fn part2(input: &str) -> u128 {
+    let mut vals: u128 = 0;
+    for line in input.lines() {
+        if line.trim().is_empty() { continue; }
+        let (_ind, buttons, joltage) = parse_line(line);
+        let r = solve_part2(&buttons, &joltage);
+        let add = if r == u64::from(u32::MAX) { 0 } else { r as u128 };
+        vals += add;
+    }
+    vals
 }
 
 #[cfg(test)]
@@ -234,7 +256,6 @@ mod tests {
     #[test]
     fn test_part2() {
         let example = read_test_input(10);
-        assert_eq!(part2(&example), 0u128);
-        // assert_eq!(part2(&example), 33u128);
+        assert_eq!(part2(&example), 33u128);
     }
 }
