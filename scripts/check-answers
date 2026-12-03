@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Runs every day of a year, or one day, that has both a puzzle input and a
+# recorded answer, and compares its output with answers/dayNN.txt. Only
+# stdout counts, so it works the same whatever the year's language.
+#
+# Usage: scripts/check-answers <year> [day]
+set -euo pipefail
+
+if [[ $# -lt 1 || $# -gt 2 || ! $1 =~ ^[0-9]{4}$ || ! ${2:-0} =~ ^[0-9]{1,2}$ ]]; then
+  echo "Usage: $0 <year> [day]" >&2
+  exit 2
+fi
+year=$1
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+dir=$root/$year
+just=${JUST:-just}
+
+shopt -s nullglob
+if [[ -n ${2:-} ]]; then
+  answers=("$(printf '%s/answers/day%02d.txt' "$dir" $((10#$2)))")
+else
+  answers=("$dir"/answers/day*.txt)
+fi
+if ((${#answers[@]} == 0)); then
+  echo "No answers recorded in $year/answers/" >&2
+  exit 1
+fi
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+failed=0
+for answer in "${answers[@]}"; do
+  name=$(basename "$answer" .txt)
+  day=$((10#${name#day}))
+  if [[ ! -f $answer ]]; then
+    printf 'FAIL  %s day %2d: no answer in %s/answers/\n' "$year" "$day" "$year"
+    failed=1
+  elif [[ ! -s $dir/inputs/$name.txt ]]; then
+    printf 'skip  %s day %2d: no input (just fetch %s %d)\n' "$year" "$day" "$year" "$day"
+  else
+    start=$SECONDS
+    if output=$("$just" --justfile "$dir/justfile" run "$day" 2>"$log") &&
+      [[ $output == "$(<"$answer")" ]]; then
+      printf 'ok    %s day %2d (%ds)\n' "$year" "$day" $((SECONDS - start))
+    else
+      printf 'FAIL  %s day %2d\n' "$year" "$day"
+      diff -u --label output --label "answers/$name.txt" \
+        <(printf '%s\n' "$output") "$answer" | sed 's/^/      /' || true
+      tail -n 20 "$log" | sed 's/^/      /'
+      failed=1
+    fi
+  fi
+done
+exit "$failed"

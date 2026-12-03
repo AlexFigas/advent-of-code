@@ -1,0 +1,2 @@
+Number of stones after 25 blinks: 197357
+Number of stones after 75 blinks: 234568186890978

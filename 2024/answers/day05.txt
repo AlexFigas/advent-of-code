@@ -1,0 +1,4 @@
+Test result (expected 143): 143
+Result: 5248
+Test result (expected 123): 123
+Result: 4507

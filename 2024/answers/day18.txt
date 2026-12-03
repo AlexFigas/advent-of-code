@@ -1,0 +1,2 @@
+The minimum steps to reach the exit: 436
+The memory becomes disconnected at step: 2960 with coordinate: (61, 50)

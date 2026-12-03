@@ -1,0 +1,2 @@
+Number of possible designs: 363
+Total number of arrangements: 642535800868438

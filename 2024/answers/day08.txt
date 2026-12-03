@@ -1,0 +1,2 @@
+Number of unique antinodes: 396
+Number of unique antinodes: 1200

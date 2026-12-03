@@ -1,0 +1,9 @@
+Prizes won: 161
+Total cost: 35729
+Part 1:
+Prizes won: 161
+Total cost: 35729
+
+Part 2:
+Prizes won: 159
+Total cost: 88584689879723

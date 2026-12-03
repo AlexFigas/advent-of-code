@@ -1,0 +1,2 @@
+Safety Factor: 226179492
+Pattern found at time step 7502

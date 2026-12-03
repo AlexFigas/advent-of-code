@@ -1,0 +1,4 @@
+Test Input Total Calibration Result: 3749
+Full Input Total Calibration Result: 1153997401072
+Test Input Total Calibration Result (Part Two): 11387
+Full Input Total Calibration Result (Part Two): 97902809384118

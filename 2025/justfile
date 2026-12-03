@@ -1,0 +1,21 @@
+# Advent of Code 2025 in Rust (see README.md).
+
+import '../scripts/year.just'
+
+# List the recipes
+default:
+    @just --list --unsorted
+
+# Run a day, optimized, downloading its input if needed: just run 3
+run day: (fetch day)
+    cargo run --release --quiet -- {{ day }}
+
+# Run every test, or one day's: just test [3]
+test day="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -z "{{ day }}" ]]; then
+        cargo test
+    else
+        cargo test "$(printf 'days::day%02d::' $((10#{{ day }})))"
+    fi

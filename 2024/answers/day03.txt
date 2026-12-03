@@ -1,0 +1,2 @@
+Sum of valid mul(X,Y) results: 178794710
+Sum of valid mul(X,Y) results: 76729637

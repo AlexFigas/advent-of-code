@@ -1,0 +1,2 @@
+Output: 1,4,6,1,6,4,3,0,3
+The lowest positive initial value for register A is: 265061364597659

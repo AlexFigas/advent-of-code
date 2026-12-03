@@ -1,0 +1,26 @@
+# Advent of Code 2024 in Python, run with uv (see README.md).
+
+import '../scripts/year.just'
+
+# List the recipes
+default:
+    @just --list --unsorted
+
+# Run both parts of a day, downloading its input if needed: just run 7
+run day: (fetch day)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=$(printf 'solutions/day%02d' $((10#{{ day }})))
+    for part in "$dir"/part*.py; do
+        uv run --quiet python "$part"
+    done
+
+# 2024 has no unit tests: check that every solution, or one day's, compiles
+test day="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=solutions
+    if [[ -n "{{ day }}" ]]; then
+        dir=$(printf 'solutions/day%02d' $((10#{{ day }})))
+    fi
+    uv run --quiet python -m compileall -q "$dir"

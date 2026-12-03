@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Downloads a day's puzzle input to <year>/inputs/dayNN.txt, unless it's
+# already there.
+#
+# Usage: scripts/fetch-input <year> <day>
+#
+# Needs your adventofcode.com session cookie, in $AOC_SESSION or in
+# ~/.config/aoc/session. Follows the Advent of Code automation rules
+# (https://www.reddit.com/r/adventofcode/wiki/faqs/automation): an input is
+# downloaded only once, nothing is requested before the puzzle unlocks, and
+# the User-Agent says who sends the request.
+set -euo pipefail
+
+if [[ $# -ne 2 || ! $1 =~ ^[0-9]{4}$ || ! $2 =~ ^[0-9]{1,2}$ ]]; then
+  echo "Usage: $0 <year> <day>" >&2
+  exit 2
+fi
+year=$1
+day=$((10#$2))
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+input=$(printf '%s/%s/inputs/day%02d.txt' "$root" "$year" "$day")
+
+if [[ -s $input ]]; then
+  exit 0
+fi
+if ((day < 1 || day > 25)); then
+  echo "There's no puzzle input for day $day" >&2
+  exit 1
+fi
+
+# Puzzles unlock at midnight EST (05:00 UTC). GNU date, then BSD date.
+unlock="$year-12-$(printf '%02d' "$day") 05:00"
+unlock_time=$(date -u -d "$unlock" +%s 2>/dev/null ||
+  date -u -j -f '%Y-%m-%d %H:%M' "$unlock" +%s)
+if (($(date -u +%s) < unlock_time)); then
+  echo "Day $day of $year unlocks at $unlock UTC" >&2
+  exit 1
+fi
+
+session=${AOC_SESSION:-}
+session_file=${XDG_CONFIG_HOME:-$HOME/.config}/aoc/session
+if [[ -z $session && -r $session_file ]]; then
+  session=$(<"$session_file")
+fi
+if [[ -z $session ]]; then
+  echo "Missing session cookie: set AOC_SESSION or save it in $session_file" >&2
+  exit 1
+fi
+
+contact=$(git config user.email || true)
+mkdir -p "$(dirname "$input")"
+download=$(mktemp "$input.XXXXXX")
+trap 'rm -f "$download"' EXIT
+
+# The cookie is passed through a file descriptor rather than an argument,
+# so it doesn't show up in the process list.
+status=$(curl --silent --show-error \
+  --user-agent "github.com/AlexFigas/advent-of-code${contact:+ by $contact}" \
+  --header @<(printf 'Cookie: session=%s\n' "$session") \
+  --output "$download" --write-out '%{http_code}' \
+  "https://adventofcode.com/$year/day/$day/input")
+
+case $status in
+  200)
+    mv "$download" "$input"
+    echo "Saved ${input#"$root"/}"
+    ;;
+  400)
+    echo "adventofcode.com rejected the session cookie: log in again and update it" >&2
+    exit 1
+    ;;
+  404)
+    echo "$year has no day $day" >&2
+    exit 1
+    ;;
+  *)
+    echo "Downloading $year day $day failed with HTTP $status" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,2 @@
+Sum of the 2000th secrets is: 14119253575
+Pest sequence to sell is (0, 2, -2, 2) which sells for 1600 bananas

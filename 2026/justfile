@@ -1,0 +1,37 @@
+# Advent of Code 2026 in C++23, built with Bazel (see README.md).
+
+import '../scripts/year.just'
+
+# List the recipes
+default:
+    @just --list --unsorted
+
+# Run a day, optimized, downloading its input if needed: just run 3
+run day: (fetch day)
+    bazel run -c opt //:aoc -- {{ day }}
+
+# Run every test, or one day's: just test [3]
+test day="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -z "{{ day }}" ]]; then
+        bazel test //...
+    else
+        bazel test "$(printf '//:day%02d_test' $((10#{{ day }})))"
+    fi
+
+# Start a day from the day00 template: just new 4
+new day:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    day=$((10#{{ day }}))
+    file=$(printf 'src/days/day%02d.cpp' "$day")
+    if [[ -e $file ]]; then
+        echo "$file already exists" >&2
+        exit 1
+    fi
+    sed -e "s/kDay = 0;/kDay = $day;/" \
+        -e "s|//:aoc -- 0|//:aoc -- $day|" \
+        -e "s/Day00/$(printf 'Day%02d' "$day")/g" \
+        src/days/day00.cpp > "$file"
+    echo "Created $file"

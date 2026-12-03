@@ -1,0 +1,2 @@
+Checksum of compact disk: 6323641412437
+Part 2, Checksum of ordered disk: 6351801932670

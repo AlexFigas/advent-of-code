@@ -1,0 +1,2 @@
+Number of safe reports: 314
+Number of safe reports with dampener: 373
