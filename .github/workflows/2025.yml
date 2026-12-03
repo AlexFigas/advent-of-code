@@ -1,0 +1,25 @@
+name: "2025"
+
+on:
+  push:
+    branches: [main]
+    paths: ["2025/**", "scripts/**", ".github/workflows/2025.yml"]
+  pull_request:
+    paths: ["2025/**", "scripts/**", ".github/workflows/2025.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: "2025"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - name: Install the Rust version in rust-toolchain.toml
+        run: rustup toolchain install
+      - run: just test

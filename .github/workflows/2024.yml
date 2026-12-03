@@ -1,0 +1,26 @@
+name: "2024"
+
+on:
+  push:
+    branches: [main]
+    paths: ["2024/**", "scripts/**", ".github/workflows/2024.yml"]
+  pull_request:
+    paths: ["2024/**", "scripts/**", ".github/workflows/2024.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: "2024"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          working-directory: "2024"
+      - run: just test

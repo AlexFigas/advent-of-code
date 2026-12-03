@@ -1,0 +1,36 @@
+name: "2026"
+
+on:
+  push:
+    branches: [main]
+    paths: ["2026/**", "scripts/**", ".github/workflows/2026.yml"]
+  pull_request:
+    paths: ["2026/**", "scripts/**", ".github/workflows/2026.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: "2026"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          module-root: "2026"
+          bazelisk-cache: true
+          disk-cache: true
+          repository-cache: true
+      # .bazelrc runs every action in Bazel's sandbox, which needs the user
+      # namespaces that Ubuntu 24.04 restricts with AppArmor by default.
+      - name: Allow user namespaces for Bazel's sandbox
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - run: just test
