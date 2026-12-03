@@ -67,6 +67,10 @@ DAYS = [
 cc_binary(
     name = "aoc",
     srcs = ["src/main.cpp"],
-    data = glob(["inputs/*.txt"]),
+    # The puzzle inputs fetched so far (inputs/ is gitignored).
+    data = glob(
+        ["inputs/*.txt"],
+        allow_empty = True,
+    ),
     deps = [":utils"] + [":" + day for day in DAYS],
 )
