@@ -64,11 +64,11 @@ std::string read_input(int day) {
 }
 
 std::string read_test_input(int day) {
-  return read_file(std::format("inputs/day{:02}_test.txt", day));
+  return read_file(std::format("examples/day{:02}.txt", day));
 }
 
 std::string read_test_input(int day, int n) {
-  return read_file(std::format("inputs/day{:02}_test{}.txt", day, n));
+  return read_file(std::format("examples/day{:02}_{}.txt", day, n));
 }
 
 std::vector<std::string_view> lines(std::string_view text) {

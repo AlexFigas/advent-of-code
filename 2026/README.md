@@ -18,7 +18,7 @@ bazel test //:day01_test       # day 1 tests
 ## Adding a day
 
 1. Copy `src/days/day00.cpp` to `src/days/dayNN.cpp` and set `kDay`. Its tests go in the `#ifdef AOC_TEST` section.
-2. Save the puzzle input as `inputs/dayNN.txt`, and each input the tests use in its own file: `inputs/dayNN_test.txt` when there's just one (`aoc::read_test_input(day)`), otherwise `inputs/dayNN_test1.txt`, `inputs/dayNN_test2.txt`, … in the order they appear in the puzzle, followed by any extra cases (`aoc::read_test_input(day, n)`).
+2. Save the puzzle input as `inputs/dayNN.txt`, and each input the tests use in its own file: `examples/dayNN.txt` when there's just one (`aoc::read_test_input(day)`), otherwise `examples/dayNN_1.txt`, `examples/dayNN_2.txt`, … in the order they appear in the puzzle, followed by any extra cases (`aoc::read_test_input(day, n)`).
 
 The `//:dayNN` and `//:dayNN_test` targets are created automatically, and the day is registered with `//:aoc`.
 

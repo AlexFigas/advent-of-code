@@ -17,10 +17,10 @@ void init(const char* argv0);
 // Puzzle input of `day`: inputs/dayNN.txt.
 std::string read_input(int day);
 
-// Test input of `day`, when it has just one: inputs/dayNN_test.txt.
+// Test input of `day`, when it has just one: examples/dayNN.txt.
 std::string read_test_input(int day);
 
-// Test input `n` of `day`, when it has several: inputs/dayNN_testN.txt.
+// Test input `n` of `day`, when it has several: examples/dayNN_N.txt.
 std::string read_test_input(int day, int n);
 
 // Lines of `text` without their "\n" or "\r\n" terminators.

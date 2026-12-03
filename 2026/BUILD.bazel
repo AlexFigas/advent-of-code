@@ -26,7 +26,7 @@ cc_test(
 
 # Every src/days/dayNN.cpp becomes:
 #   :dayNN       the solution, linked into //:aoc
-#   :dayNN_test  its AOC_TEST section, run against inputs/dayNN_test*.txt
+#   :dayNN_test  its AOC_TEST section, run against examples/dayNN*.txt
 DAYS = [
     src.removeprefix("src/days/").removesuffix(".cpp")
     for src in glob(["src/days/day*.cpp"])
@@ -49,7 +49,10 @@ DAYS = [
         size = "small",
         srcs = ["src/days/%s.cpp" % day],
         data = glob(
-            ["inputs/%s_test*.txt" % day],
+            [
+                "examples/%s.txt" % day,
+                "examples/%s_*.txt" % day,
+            ],
             allow_empty = True,
         ),
         local_defines = ["AOC_TEST"],
@@ -64,9 +67,6 @@ DAYS = [
 cc_binary(
     name = "aoc",
     srcs = ["src/main.cpp"],
-    data = glob(
-        ["inputs/*.txt"],
-        exclude = ["inputs/*_test*.txt"],
-    ),
+    data = glob(["inputs/*.txt"]),
     deps = [":utils"] + [":" + day for day in DAYS],
 )
