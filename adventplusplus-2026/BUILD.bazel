@@ -9,13 +9,18 @@ cc_library(
     deps = ["@rules_cc//cc/runfiles"],
 )
 
+# Like the days: src/utils.cpp again, with its AOC_TEST section.
 cc_test(
     name = "utils_test",
     size = "small",
-    srcs = ["src/utils_test.cpp"],
+    srcs = [
+        "src/utils.cpp",
+        "src/utils.h",
+    ],
+    local_defines = ["AOC_TEST"],
     deps = [
-        ":utils",
         "@googletest//:gtest_main",
+        "@rules_cc//cc/runfiles",
     ],
 )
 

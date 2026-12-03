@@ -61,13 +61,17 @@ const bool registered = aoc::register_day(kDay, run);
 
 namespace {
 
-TEST(Day01, Part1) { EXPECT_EQ(part1(aoc::read_test_input(kDay)), 186276u); }
+TEST(Day01, Part1) {
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), 186276u);
+}
 
-TEST(Day01, Part2) { EXPECT_EQ(part2(aoc::read_test_input(kDay)), 193050u); }
+TEST(Day01, Part2) {
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 1)), 193050u);
+}
 
 TEST(Day01, RejectsTieForThirdPlace) {
-  EXPECT_THROW(part1("1 1 2 2 3 4"), std::runtime_error);
-  EXPECT_THROW(part2("1 1 2 2 3 4"), std::runtime_error);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 2)), std::runtime_error);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 2)), std::runtime_error);
 }
 
 }  // namespace

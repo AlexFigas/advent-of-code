@@ -93,136 +93,34 @@ const bool registered = aoc::register_day(kDay, run);
 namespace {
 
 TEST(Day03, Part1) {
-  EXPECT_EQ(part1(aoc::read_test_input_part(kDay, 1)), 5u);
-}
-
-TEST(Day03, Part1MapsWithOneSquare) {
-  EXPECT_EQ(part1("#...#\n"
-                  ".....\n"
-                  ".....\n"
-                  ".....\n"
-                  "#...#\n"),
-            1u);
-  EXPECT_EQ(part1(".#..#\n"
-                  ".....\n"
-                  ".....\n"
-                  ".#..#\n"
-                  ".....\n"),
-            1u);
-  EXPECT_EQ(part1(".....\n"
-                  ".....\n"
-                  ".##..\n"
-                  ".##..\n"
-                  ".....\n"),
-            1u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), 1u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 2)), 1u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), 1u);
   // Its tilted squares don't count.
-  EXPECT_EQ(part1("#.###\n"
-                  ".##.#\n"
-                  "##.##\n"
-                  ".#.#.\n"
-                  ".##.#\n"),
-            1u);
-}
-
-TEST(Day03, Part1MapsWithTwoSquares) {
-  EXPECT_EQ(part1("#..#\n"
-                  ".##.\n"
-                  ".##.\n"
-                  "#..#\n"),
-            2u);
-  EXPECT_EQ(part1("#...#\n"
-                  ".....\n"
-                  "..#.#\n"
-                  ".....\n"
-                  "#.#.#\n"),
-            2u);
-  EXPECT_EQ(part1("#...#..\n"
-                  ".......\n"
-                  "..#...#\n"
-                  ".......\n"
-                  "#...#..\n"
-                  ".......\n"
-                  "..#...#\n"),
-            2u);
-  EXPECT_EQ(part1(".##..\n"
-                  ".##.#\n"
-                  ".....\n"
-                  "#.##.\n"
-                  "..##.\n"),
-            2u);
-}
-
-TEST(Day03, Part1MapFullOfTrees) {
-  EXPECT_EQ(part1("#####\n"
-                  "#####\n"
-                  "#####\n"
-                  "#####\n"
-                  "#####\n"),
-            30u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 4)), 1u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 5)), 2u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 6)), 2u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 7)), 2u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 8)), 2u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 9)), 5u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 10)), 30u);
 }
 
 TEST(Day03, Part2) {
-  EXPECT_EQ(part2(aoc::read_test_input_part(kDay, 2)), 6u);
-}
-
-TEST(Day03, Part2MapsWithOneSquare) {
-  EXPECT_EQ(part2("#...#\n"
-                  ".....\n"
-                  ".....\n"
-                  ".....\n"
-                  "#...#\n"),
-            1u);
-  EXPECT_EQ(part2(".#...\n"
-                  "....#\n"
-                  ".....\n"
-                  "#....\n"
-                  "...#.\n"),
-            1u);
-  EXPECT_EQ(part2("..#..\n"
-                  ".....\n"
-                  "#...#\n"
-                  ".....\n"
-                  "..#..\n"),
-            1u);
-  EXPECT_EQ(part2("....#..\n"
-                  ".......\n"
-                  "#......\n"
-                  ".......\n"
-                  "......#\n"
-                  ".......\n"
-                  "..#....\n"),
-            1u);
-}
-
-TEST(Day03, Part2MoreExamples) {
-  EXPECT_EQ(part2("..#....\n"
-                  "....#..\n"
-                  ".#....#\n"
-                  "...#...\n"
-                  "#....#.\n"
-                  "..#....\n"
-                  "....#..\n"),
-            6u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 1)), 1u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 11)), 1u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 12)), 1u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 13)), 1u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 14)), 6u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 15)), 6u);
   // Now its tilted squares count too.
-  EXPECT_EQ(part2("#.###\n"
-                  ".##.#\n"
-                  "##.##\n"
-                  ".#.#.\n"
-                  ".##.#\n"),
-            5u);
-  EXPECT_EQ(part2("#######\n"
-                  "#######\n"
-                  "#######\n"
-                  "#######\n"
-                  "#######\n"
-                  "#######\n"
-                  "#######\n"),
-            196u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 4)), 5u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 16)), 196u);
 }
 
 TEST(Day03, RejectsInvalidMaps) {
-  EXPECT_THROW(part1("#.#\n##\n"), std::invalid_argument);
-  EXPECT_THROW(part1("#.#\n#T#\n"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 17)), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 18)), std::invalid_argument);
 }
 
 }  // namespace

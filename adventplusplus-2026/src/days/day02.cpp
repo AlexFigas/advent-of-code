@@ -91,29 +91,25 @@ const bool registered = aoc::register_day(kDay, run);
 namespace {
 
 TEST(Day02, Part1) {
-  EXPECT_EQ(part1(aoc::read_test_input_part(kDay, 1)), 16u);
-}
-
-TEST(Day02, Part1MoreExamples) {
-  EXPECT_EQ(part1("roygbv"), 11u);
-  EXPECT_EQ(part1("vbgyor"), 30u);
-  EXPECT_EQ(part1("vvvvvv"), 35u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), 16u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 2)), 11u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), 30u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 4)), 35u);
 }
 
 TEST(Day02, Part2) {
-  EXPECT_EQ(part2(aoc::read_test_input_part(kDay, 2)), 32u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 5)), 32u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 6)), 33u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 7)), 55u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 8)), 103u);
 }
 
-TEST(Day02, Part2MoreExamples) {
-  EXPECT_EQ(part2("vrvbvg"), 33u);
-  EXPECT_EQ(part2("groovyyoyo"), 55u);
-  EXPECT_EQ(part2("roygbvroygbvroygbv"), 103u);
+TEST(Day02, IgnoresWhitespace) {
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 9)), 16u);
 }
-
-TEST(Day02, IgnoresWhitespace) { EXPECT_EQ(part1("ob\nbv b\r\n"), 16u); }
 
 TEST(Day02, RejectsUnknownColors) {
-  EXPECT_THROW(part1("rox"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 10)), std::invalid_argument);
 }
 
 }  // namespace
