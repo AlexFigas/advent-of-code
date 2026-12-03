@@ -55,7 +55,7 @@ def find_best_buy(secrets, modulus, steps=2000):
 
 
 if __name__ == "__main__":
-    with open("input/day22.txt") as f:
+    with open("inputs/day22.txt") as f:
         secrets = [int(s) for s in f.read().splitlines()]
     seq, bananas = find_best_buy(secrets, 16777216, steps=2000)
     print("Pest sequence to sell is", seq, "which sells for", bananas, "bananas")

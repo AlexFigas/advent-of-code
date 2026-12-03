@@ -138,6 +138,6 @@ def solve(input_str):
 
 
 if __name__ == "__main__":
-    with open("input/day24.txt") as f:
+    with open("inputs/day24.txt") as f:
         input_str = f.read()
         print(solve(input_str))

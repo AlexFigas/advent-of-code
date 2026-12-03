@@ -37,6 +37,6 @@ def count_safe_reports_with_dampener(reports):
 
 
 if __name__ == "__main__":
-    reports = parse_input("./input/day2.txt")
+    reports = parse_input("inputs/day02.txt")
     safe_count = count_safe_reports_with_dampener(reports)
     print("Number of safe reports with dampener:", safe_count)

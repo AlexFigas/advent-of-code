@@ -80,7 +80,7 @@ input_data = """###############
 #S..#.....#...#
 ###############"""
 
-with open("input/day16.txt", "r") as file:
+with open("inputs/day16.txt", "r") as file:
     input_data = file.read()
 
 print(solve_reindeer_maze(input_data))

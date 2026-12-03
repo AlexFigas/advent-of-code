@@ -80,5 +80,5 @@ def parse_input(file_path):
         return [line.strip() for line in f]
 
 
-print(find_loop_obstructions("input/day6_test.txt"))  # Expected: 6
-print(find_loop_obstructions("input/day6.txt"))
+print(find_loop_obstructions("examples/day06.txt"))  # Expected: 6
+print(find_loop_obstructions("inputs/day06.txt"))

@@ -89,6 +89,6 @@ def find_initial_value_for_self_replicating_program(registers, program):
 
 
 if __name__ == "__main__":
-    registers, program = parse_input("input/day17.txt")
+    registers, program = parse_input("inputs/day17.txt")
     initial_value = find_initial_value_for_self_replicating_program(registers, program)
     print(f"The lowest positive initial value for register A is: {initial_value}")

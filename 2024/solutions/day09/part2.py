@@ -52,7 +52,7 @@ def parse_input(file_path):
 
 
 if __name__ == "__main__":
-    input_file = "input/day9.txt"
+    input_file = "inputs/day09.txt"
     disk = parse_input(input_file)
     ordered_disk = clean_up_disk_whole_files(copy.deepcopy(disk))
     checksum = calculate_checksum(ordered_disk)

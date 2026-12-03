@@ -42,7 +42,7 @@ def count_word_occurrences(grid, word):
 
 
 if __name__ == "__main__":
-    grid = parse_input("./input/day4.txt")
+    grid = parse_input("inputs/day04.txt")
     word = "XMAS"
     result = count_word_occurrences(grid, word)
     print(f"Total occurrences of '{word}': {result}")

@@ -36,7 +36,7 @@ def find_largest_clique(graph):
 
 
 if __name__ == "__main__":
-    file_path = "input/day23.txt"
+    file_path = "inputs/day23.txt"
     graph = parse_input(file_path)
 
     largest_clique = find_largest_clique(graph)

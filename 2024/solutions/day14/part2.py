@@ -47,4 +47,4 @@ def render_grid(grid):
 
 # Example usage
 if __name__ == "__main__":
-    simulate_and_find_pattern("input/day14.txt")
+    simulate_and_find_pattern("inputs/day14.txt")

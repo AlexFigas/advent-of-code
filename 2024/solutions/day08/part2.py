@@ -33,8 +33,8 @@ def find_antinodes(lines):
 
     antennas = parse_grid(lines)
 
-    max_steps = 2  # Only extend up to 2 for Part 1
-    start_step = 1  # Start extending from position 1
+    max_steps = max(width, height)  # Extend for the full grid size for Part 2
+    start_step = 0  # Start extending from position 0
 
     # Iterate over each frequency and consider all pairs of antennas
     for freq, positions in antennas.items():
@@ -52,7 +52,7 @@ def find_antinodes(lines):
 
 
 if __name__ == "__main__":
-    with open("input/day8.txt") as f:
+    with open("inputs/day08.txt") as f:
         lines = f.read().splitlines()
 
         print("Number of unique antinodes:", find_antinodes(lines))

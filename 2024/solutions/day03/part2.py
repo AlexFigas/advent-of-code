@@ -34,6 +34,6 @@ def parse_input(file_path):
 
 
 if __name__ == "__main__":
-    memory = parse_input("./input/day3.txt")
+    memory = parse_input("inputs/day03.txt")
     result = parse_and_compute_with_conditions(memory)
     print("Sum of valid mul(X,Y) results:", result)

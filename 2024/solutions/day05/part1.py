@@ -27,5 +27,5 @@ def solve(input_path):
     return sum(middle_pages)
 
 
-print("Test result (expected 143):", solve("input/day5_test.txt"))
-print("Result:", solve("input/day5.txt"))
+print("Test result (expected 143):", solve("examples/day05.txt"))
+print("Result:", solve("inputs/day05.txt"))

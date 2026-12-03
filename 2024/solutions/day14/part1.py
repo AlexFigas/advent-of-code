@@ -48,7 +48,7 @@ def parse_input(file_path):
 
 
 if __name__ == "__main__":
-    input_data = parse_input("input/day14.txt")
+    input_data = parse_input("inputs/day14.txt")
 
     # Space dimensions and simulation time
     width, height = 101, 103

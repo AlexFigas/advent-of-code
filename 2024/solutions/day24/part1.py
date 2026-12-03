@@ -61,7 +61,7 @@ def calculate_output(wire_values):
 
 
 if __name__ == "__main__":
-    input_path = "input/day24.txt"
+    input_path = "inputs/day24.txt"
     wire_values, gates = parse_input(input_path)
     wire_values = simulate_gates(wire_values, gates)
     result = calculate_output(wire_values)

@@ -32,7 +32,7 @@ def parse_input(file_path):
 
 
 if __name__ == "__main__":
-    initial_stones = parse_input("input/day11.txt")
+    initial_stones = parse_input("inputs/day11.txt")
     blinks = 25
     result = simulate_stones(initial_stones, blinks)
     print("Number of stones after", blinks, "blinks:", result)

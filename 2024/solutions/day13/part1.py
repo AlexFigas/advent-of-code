@@ -35,7 +35,7 @@ def solve_claw_machine(XA, YA, XB, YB, XP, YP):
 
 
 if __name__ == "__main__":
-    machines = parse_input("input/day13.txt")
+    machines = parse_input("inputs/day13.txt")
 
     total_cost = 0
     prizes_won = 0

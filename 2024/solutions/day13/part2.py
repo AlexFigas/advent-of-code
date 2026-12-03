@@ -46,7 +46,7 @@ def solve_claw_machine(XA, YA, XB, YB, XP, YP):
 def main(part=1):
     # Adjust the offset for part 2
     offset = 0 if part == 1 else 10**13
-    machines = parse_input("input/day13.txt", offset)
+    machines = parse_input("inputs/day13.txt", offset)
 
     total_cost = 0
     prizes_won = 0

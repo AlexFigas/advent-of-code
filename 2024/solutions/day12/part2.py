@@ -93,6 +93,6 @@ def calculate_price_area_perimeter(grid):
 
 
 if __name__ == "__main__":
-    grid = parse_input("input/day12.txt")
+    grid = parse_input("inputs/day12.txt")
     price_sides = calculate_price_area_perimeter(grid)
     print("Price when using sides:", price_sides)

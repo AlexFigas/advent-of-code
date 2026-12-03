@@ -52,7 +52,7 @@ def calculate_gps_sum(grid):
 # Main function to run the program
 def main():
     # Read input
-    grid, moves = read_input("input/day15.txt")
+    grid, moves = read_input("inputs/day15.txt")
 
     # Convert grid into a list of lists for easy manipulation
     grid = [list(row) for row in grid]

@@ -37,7 +37,7 @@ def filter_triangles(triangles):
 
 # Step 4: Main execution
 if __name__ == "__main__":
-    file_path = "input/day23.txt"
+    file_path = "inputs/day23.txt"
     graph = parse_input(file_path)
     all_triangles = find_triangles(graph)
     filtered_triangles = filter_triangles(all_triangles)

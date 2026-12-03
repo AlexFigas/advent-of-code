@@ -51,7 +51,7 @@ def parse_input(file_path):
 
 
 if __name__ == "__main__":
-    input_file = "input/day9.txt"
+    input_file = "inputs/day09.txt"
     disk = parse_input(input_file)
     compacted_disk = clean_up_disk(copy.deepcopy(disk))
     checksum = calculate_checksum(compacted_disk)

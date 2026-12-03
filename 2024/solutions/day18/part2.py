@@ -36,7 +36,7 @@ def parse_input(input_path):
 
 
 if __name__ == "__main__":
-    lines = parse_input("input/day18.txt")
+    lines = parse_input("inputs/day18.txt")
 
     grid_height, grid_width, input_count = 71, 71, 1024
     grid = initialize_grid(lines[:input_count], grid_height, grid_width)

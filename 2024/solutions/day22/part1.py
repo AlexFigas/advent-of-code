@@ -11,7 +11,7 @@ def sum_final_secrets(secrets, modulus, steps=2000):
 
 
 if __name__ == "__main__":
-    with open("input/day22.txt") as f:
+    with open("inputs/day22.txt") as f:
         secrets = [int(line.strip()) for line in f]
     result = sum_final_secrets(secrets, 16777216, steps=2000)
     print("Sum of the 2000th secrets is:", result)

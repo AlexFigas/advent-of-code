@@ -8,12 +8,14 @@ def evaluate_expression(numbers, operators):
             result += numbers[i + 1]
         elif op == "*":
             result *= numbers[i + 1]
+        elif op == "||":
+            result = int(str(result) + str(numbers[i + 1]))
     return result
 
 
 def is_valid_equation(test_value, numbers):
     num_operators = len(numbers) - 1
-    for operators in product(["+", "*"], repeat=num_operators):
+    for operators in product(["+", "*", "||"], repeat=num_operators):
         if evaluate_expression(numbers, operators) == test_value:
             return True
     return False
@@ -33,8 +35,8 @@ def total_calibration_result(file_path):
 
 
 if __name__ == "__main__":
-    test_result = total_calibration_result("input/day7_test.txt")
-    full_result = total_calibration_result("input/day7.txt")
+    test_result = total_calibration_result("examples/day07.txt")
+    full_result = total_calibration_result("inputs/day07.txt")
 
-    print(f"Test Input Total Calibration Result: {test_result}")
-    print(f"Full Input Total Calibration Result: {full_result}")
+    print(f"Test Input Total Calibration Result (Part Two): {test_result}")
+    print(f"Full Input Total Calibration Result (Part Two): {full_result}")

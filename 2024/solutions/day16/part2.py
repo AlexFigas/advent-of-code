@@ -114,7 +114,7 @@ input_data = """###############
 #S..#.....#...#
 ###############"""
 
-with open("input/day16.txt") as f:
+with open("inputs/day16.txt") as f:
     lines = f.read().splitlines()
 
 print(solve_reindeer_maze(*parse_input(lines)))

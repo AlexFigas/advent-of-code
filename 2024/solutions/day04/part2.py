@@ -40,6 +40,6 @@ def count_xmas_patterns(grid):
 
 
 if __name__ == "__main__":
-    grid = parse_input("./input/day4.txt")
+    grid = parse_input("inputs/day04.txt")
     result = count_xmas_patterns(grid)
     print(f"Total occurrences of X-MAS patterns: {result}")

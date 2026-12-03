@@ -72,4 +72,4 @@ def calculate_total_price(input_path):
     return total_price
 
 
-print("Total Price:", calculate_total_price("input/day12.txt"))
+print("Total Price:", calculate_total_price("inputs/day12.txt"))

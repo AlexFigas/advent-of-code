@@ -26,6 +26,6 @@ def calculate_similarity_score(left_list, right_list):
 
 
 if __name__ == "__main__":
-    left_list, right_list = parse_input("./input/day1.txt")
+    left_list, right_list = parse_input("inputs/day01.txt")
     result = calculate_similarity_score(left_list, right_list)
     print("Similarity Score:", result)

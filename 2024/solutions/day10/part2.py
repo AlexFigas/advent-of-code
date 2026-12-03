@@ -50,6 +50,6 @@ def calculate_total_rating(grid):
 
 
 if __name__ == "__main__":
-    grid = parse_input("input/day10.txt")
+    grid = parse_input("inputs/day10.txt")
     total_rating = calculate_total_rating(grid)
     print(f"Total Rating: {total_rating}")

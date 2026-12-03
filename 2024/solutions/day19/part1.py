@@ -34,5 +34,5 @@ def count_possible_designs(file_path):
 
 
 if __name__ == "__main__":
-    result = count_possible_designs("input/day19.txt")
+    result = count_possible_designs("inputs/day19.txt")
     print("Number of possible designs:", result)

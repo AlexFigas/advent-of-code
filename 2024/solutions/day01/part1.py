@@ -26,6 +26,6 @@ def parse_input(input_file):
 
 
 if __name__ == "__main__":
-    left_list, right_list = parse_input("./input/day1.txt")
+    left_list, right_list = parse_input("inputs/day01.txt")
     result = calculate_total_distance(left_list, right_list)
     print("Total Distance:", result)

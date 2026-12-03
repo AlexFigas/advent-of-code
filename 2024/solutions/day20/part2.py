@@ -60,6 +60,6 @@ def count_cheats_saving_at_least(racetrack, start, end, min_saving):
 
 
 if __name__ == "__main__":
-    racetrack, start, end = parse_input("input/day20.txt")
+    racetrack, start, end = parse_input("inputs/day20.txt")
     result = count_cheats_saving_at_least(racetrack, start, end, 100)
     print(f"Number of cheats saving at least 100 picoseconds: {result}")

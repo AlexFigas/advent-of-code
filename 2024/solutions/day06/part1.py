@@ -48,5 +48,5 @@ def parse_input(file_path):
         return [line.strip() for line in f]
 
 
-print(simulate_guard_path("input/day6_test.txt"))  # Expected: 41
-print(simulate_guard_path("input/day6.txt"))
+print(simulate_guard_path("examples/day06.txt"))  # Expected: 41
+print(simulate_guard_path("inputs/day06.txt"))

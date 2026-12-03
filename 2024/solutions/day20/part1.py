@@ -82,7 +82,7 @@ def calculate_complexity(sequence, code):
 
 
 def main():
-    file_path = "input/day21.txt"
+    file_path = "inputs/day21.txt"
     codes = parse_input(file_path)
 
     total_complexity = 0

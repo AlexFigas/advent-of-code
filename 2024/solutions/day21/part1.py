@@ -80,7 +80,7 @@ def calculate_complexity(code, maxdepth):
 
 
 if __name__ == "__main__":
-    with open("input/day21.txt") as f:
+    with open("inputs/day21.txt") as f:
         codes = f.read().splitlines()
 
     total_complexity = 0

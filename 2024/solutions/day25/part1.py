@@ -25,7 +25,7 @@ def count_fitting_pairs(locks, keys):
     return counter
 
 if __name__ == "__main__":
-    with open('input/day25.txt') as f:
+    with open('inputs/day25.txt') as f:
         lines = f.read().split("\n\n")
     locks, keys = parse_schematics(lines)
     print("Number of possibilities", count_fitting_pairs(locks, keys))

@@ -34,5 +34,5 @@ def count_total_arrangements(file_path):
 
 
 if __name__ == "__main__":
-    result = count_total_arrangements("input/day19.txt")
+    result = count_total_arrangements("inputs/day19.txt")
     print("Total number of arrangements:", result)

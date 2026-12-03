@@ -54,6 +54,6 @@ def calculate_total_score(grid):
 
 
 if __name__ == "__main__":
-    grid = parse_input("input/day10.txt")
+    grid = parse_input("inputs/day10.txt")
     total_score = calculate_total_score(grid)
     print(f"Total Score: {total_score}")

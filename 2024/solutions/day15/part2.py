@@ -1,5 +1,5 @@
-# Read input from file "input/day15.txt"
-with open("input/day15.txt", "r") as f:
+# Read input from file "inputs/day15.txt"
+with open("inputs/day15.txt", "r") as f:
     arr, moves = f.read().split("\n\n")
 
 # Clean up moves string by removing line breaks

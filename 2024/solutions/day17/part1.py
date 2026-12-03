@@ -68,7 +68,7 @@ def simulate_program(registers, program):
 
 
 # Example usage
-file_path = "input/day17.txt"
+file_path = "inputs/day17.txt"
 registers, program = parse_input(file_path)
 result = simulate_program(registers, program)
 print("Output:", result)
