@@ -4,9 +4,20 @@ Advent of Code 2026 in C++23, built and tested with Bazel and a fully hermetic t
 
 ## Requirements
 
-Only [Bazelisk](https://github.com/bazelbuild/bazelisk) installed as `bazel`. Everything else is downloaded and verified by Bazel at pinned versions: Bazel itself (`.bazelversion`), the [hermetic LLVM toolchain](https://github.com/hermeticbuild/hermetic-llvm) (clang, lld, libc++) and GoogleTest (`MODULE.bazel` and `MODULE.bazel.lock`). Builds never use a compiler, header or library from the host; the binaries only need the system's glibc to run (libc++ is linked statically).
+Only [Bazelisk](https://github.com/bazelbuild/bazelisk) installed as `bazel`, and [just](https://just.systems/) for the recipes below. Everything else is downloaded and verified by Bazel at pinned versions: Bazel itself (`.bazelversion`), the [hermetic LLVM toolchain](https://github.com/hermeticbuild/hermetic-llvm) (clang, lld, libc++) and GoogleTest (`MODULE.bazel` and `MODULE.bazel.lock`). Builds never use a compiler, header or library from the host; the binaries only need the system's glibc to run (libc++ is linked statically).
 
 ## Usage
+
+From this folder (from the repository root, add the year: `just run 2026 1`):
+
+```sh
+just run 1        # day 1, optimized, downloading its input if needed
+just test         # every test
+just test 1       # day 1 tests
+just check        # compare each day's output with answers/
+```
+
+The recipes run Bazel, which also works directly:
 
 ```sh
 bazel run //:aoc -- 1          # day 1 (day 0 when omitted)
@@ -17,8 +28,9 @@ bazel test //:day01_test       # day 1 tests
 
 ## Adding a day
 
-1. Copy `src/days/day00.cpp` to `src/days/dayNN.cpp` and set `kDay`. Its tests go in the `#ifdef AOC_TEST` section.
-2. Save the puzzle input as `inputs/dayNN.txt`, and each input the tests use in its own file: `examples/dayNN.txt` when there's just one (`aoc::read_test_input(day)`), otherwise `examples/dayNN_1.txt`, `examples/dayNN_2.txt`, … in the order they appear in the puzzle, followed by any extra cases (`aoc::read_test_input(day, n)`).
+1. `just new NN` copies `src/days/day00.cpp` to `src/days/dayNN.cpp` and sets `kDay`. Its tests go in the `#ifdef AOC_TEST` section.
+2. `just run NN` downloads the puzzle input to `inputs/dayNN.txt` (gitignored). Save each input the tests use in its own file: `examples/dayNN.txt` when there's just one (`aoc::read_test_input(day)`), otherwise `examples/dayNN_1.txt`, `examples/dayNN_2.txt`, … in the order they appear in the puzzle, followed by any extra cases (`aoc::read_test_input(day, n)`).
+3. Once Advent of Code accepts the answers, `just record NN` saves the output to `answers/dayNN.txt` for `just check`.
 
 The `//:dayNN` and `//:dayNN_test` targets are created automatically, and the day is registered with `//:aoc`.
 
