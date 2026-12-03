@@ -1,0 +1,2 @@
+Number of cheats saving at least 100 picoseconds: 1502
+Number of cheats saving at least 100 picoseconds: 1028136
