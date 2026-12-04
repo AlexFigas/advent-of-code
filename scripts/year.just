@@ -22,3 +22,7 @@ record day:
     printf '%s\n' "$output" > "$file"
     echo "Saved $file:"
     cat "$file"
+
+# Send a day's next answer, or part's, to Advent of Code, saving it in answers/ if it's right: just submit 3 [2]
+submit day part="":
+    @JUST={{ quote(just_executable()) }} {{ quote(scripts) }}/submit-answer {{ year }} {{ day }} {{ part }}

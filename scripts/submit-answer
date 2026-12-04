@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Submits the answer a day prints for one part to adventofcode.com, and saves
+# it in <year>/answers/dayNN.txt if it's right. Without a part, it submits the
+# first part that isn't saved there yet.
+#
+# Usage: scripts/submit-answer <year> <day> [part]
+#
+# Needs your adventofcode.com session cookie (see scripts/aoc.bash). Each run
+# sends at most one request, and never retries on its own. It doesn't send an
+# answer that's already saved, or that Advent of Code already rejected: every
+# verdict is logged in ~/.local/state/aoc/submissions.tsv.
+set -euo pipefail
+
+if [[ $# -lt 2 || $# -gt 3 || ! $1 =~ ^[0-9]{4}$ || ! $2 =~ ^[0-9]{1,2}$ || ! ${3:-1} =~ ^[12]$ ]]; then
+  echo "Usage: $0 <year> <day> [part]" >&2
+  exit 2
+fi
+year=$1
+day=$((10#$2))
+part=${3:-}
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/aoc.bash"
+just=${JUST:-just}
+answers=$(printf '%s/%s/answers/day%02d.txt' "$root" "$year" "$day")
+log=${XDG_STATE_HOME:-$HOME/.local/state}/aoc/submissions.tsv
+
+# The answer saved for part $1, if any.
+saved() {
+  if [[ -f $answers ]]; then
+    sed -n "s/^Part $1: //p" "$answers"
+  fi
+}
+
+if [[ -z $part ]]; then
+  if [[ -z $(saved 1) ]]; then
+    part=1
+  elif [[ -z $(saved 2) ]]; then
+    part=2
+  else
+    echo "Both parts of $year day $day are already saved in ${answers#"$root"/}"
+    exit 0
+  fi
+elif [[ -n $(saved "$part") ]]; then
+  echo "Part $part of $year day $day is already saved in ${answers#"$root"/}: $(saved "$part")"
+  exit 0
+fi
+load_session
+
+run_log=$(mktemp)
+response=$(mktemp)
+trap 'rm -f "$run_log" "$response"' EXIT
+if ! output=$("$just" --justfile "$root/$year/justfile" run "$day" 2>"$run_log"); then
+  echo "Running $year day $day failed:" >&2
+  tail -n 20 "$run_log" >&2
+  exit 1
+fi
+answer=$(sed -n "s/^Part $part: //p" <<<"$output" | tail -n 1)
+if [[ -z $answer ]]; then
+  echo "$year day $day printed no \"Part $part: ...\" line" >&2
+  exit 1
+fi
+
+# When Advent of Code last rejected this answer, if it did.
+rejected=$(if [[ -f $log ]]; then
+  YEAR=$year DAY=$day PART=$part ANSWER=$answer awk -F '\t' '
+    $2 == ENVIRON["YEAR"] && $3 == ENVIRON["DAY"] && $4 == ENVIRON["PART"] &&
+    $5 == ENVIRON["ANSWER"] "" && $6 ~ /^(wrong|too high|too low)$/ {
+      print $1 " (" $6 ")"
+    }' "$log"
+fi | tail -n 1)
+if [[ -n $rejected ]]; then
+  echo "Not submitting $answer for part $part of $year day $day: Advent of Code already rejected it, at $rejected" >&2
+  exit 1
+fi
+
+echo "Submitting $answer for part $part of $year day $day"
+status=$(aoc_curl --output "$response" --write-out '%{http_code}' \
+  --data "level=$part" --data-urlencode "answer=$answer" \
+  "https://adventofcode.com/$year/day/$day/answer")
+case $status in
+  200) ;;
+  404)
+    echo "$year has no day $day, or it isn't unlocked yet" >&2
+    exit 1
+    ;;
+  *)
+    echo "Submitting failed with HTTP $status" >&2
+    exit 1
+    ;;
+esac
+# A logged-out page, offering to log in, means the cookie wasn't accepted.
+if grep -qF '[Log In]' "$response"; then
+  echo "adventofcode.com rejected the session cookie: log in again and update it" >&2
+  exit 1
+fi
+
+# The verdict is the text of the page's <article>, without its [links].
+message=$(tr '\n' ' ' <"$response" |
+  sed -n 's:.*<article[^>]*>\(.*\)</article>.*:\1:p' |
+  sed -e 's/<[^>]*>//g' -e 's/ *\[[^]]*\]//g' -e 's/&quot;/"/g' -e "s/&#39;/'/g" \
+    -e 's/&amp;/\&/g' -e 's/  */ /g' -e 's/^ //' -e 's/ $//')
+case $message in
+  "That's the right answer"*) verdict=right ;;
+  *"not the right answer"*"too high"*) verdict="too high" ;;
+  *"not the right answer"*"too low"*) verdict="too low" ;;
+  *"not the right answer"*) verdict=wrong ;;
+  *"answer too recently"*) verdict="too soon" ;;
+  *"right level"*) verdict="solved or locked" ;;
+  *) verdict=unknown ;;
+esac
+mkdir -p "$(dirname "$log")"
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$year" "$day" "$part" \
+  "$answer" "$verdict" >>"$log"
+echo "${message:-adventofcode.com sent back a page without a verdict}"
+
+case $verdict in
+  right)
+    mkdir -p "$(dirname "$answers")"
+    printf 'Part %s: %s\n' "$part" "$answer" >>"$answers"
+    echo "Saved it in ${answers#"$root"/}"
+    if [[ $part == 2 && -z $(saved 1) ]]; then
+      echo "It has no Part 1 line yet: add the one Advent of Code accepted, so just check can compare both"
+    fi
+    ;;
+  "solved or locked")
+    echo "If part $part is already solved, add its answer to ${answers#"$root"/} as \"Part $part: ...\", so just submit moves on" >&2
+    exit 1
+    ;;
+  *)
+    exit 1
+    ;;
+esac

@@ -38,3 +38,7 @@ check year day="":
 # Save a day's output once Advent of Code accepts it: just record 2026 3
 record year day:
     @just --justfile {{ year }}/justfile record {{ day }}
+
+# Send a day's next answer, or part's, to Advent of Code, saving it if it's right: just submit 2026 3 [2]
+submit year day part="":
+    @just --justfile {{ year }}/justfile submit {{ day }} {{ part }}

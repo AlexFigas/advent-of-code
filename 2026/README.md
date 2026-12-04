@@ -15,6 +15,7 @@ just run 1        # day 1, optimized, downloading its input if needed
 just test         # every test
 just test 1       # day 1 tests
 just check        # compare each day's output with answers/
+just submit 1     # send day 1's next answer to Advent of Code, saving it in answers/ if it's right
 ```
 
 The recipes run Bazel, which also works directly:
@@ -30,7 +31,7 @@ bazel test //:day01_test       # day 1 tests
 
 1. `just new NN` copies `src/days/day00.cpp` to `src/days/dayNN.cpp` and sets `kDay`. Its tests go in the `#ifdef AOC_TEST` section.
 2. `just run NN` downloads the puzzle input to `inputs/dayNN.txt` (gitignored). Save each input the tests use in its own file: `examples/dayNN.txt` when there's just one (`aoc::read_test_input(day)`), otherwise `examples/dayNN_1.txt`, `examples/dayNN_2.txt`, … in the order they appear in the puzzle, followed by any extra cases (`aoc::read_test_input(day, n)`).
-3. Once Advent of Code accepts the answers, `just record NN` saves the output to `answers/dayNN.txt` for `just check`.
+3. `just submit NN` sends Part 1's answer to Advent of Code and, if it's right, saves it in `answers/dayNN.txt` for `just check`; run it again for Part 2. If you submit on the website instead, `just record NN` saves the output once Advent of Code accepts it.
 
 The `//:dayNN` and `//:dayNN_test` targets are created automatically, and the day is registered with `//:aoc`.
 

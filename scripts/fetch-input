@@ -4,8 +4,8 @@
 #
 # Usage: scripts/fetch-input <year> <day>
 #
-# Needs your adventofcode.com session cookie, in $AOC_SESSION or in
-# ~/.config/aoc/session. Follows the Advent of Code automation rules
+# Needs your adventofcode.com session cookie (see scripts/aoc.bash). Follows
+# the Advent of Code automation rules
 # (https://www.reddit.com/r/adventofcode/wiki/faqs/automation): an input is
 # downloaded only once, nothing is requested before the puzzle unlocks, and
 # the User-Agent says who sends the request.
@@ -18,6 +18,7 @@ fi
 year=$1
 day=$((10#$2))
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/aoc.bash"
 input=$(printf '%s/%s/inputs/day%02d.txt' "$root" "$year" "$day")
 
 if [[ -s $input ]]; then
@@ -37,27 +38,12 @@ if (($(date -u +%s) < unlock_time)); then
   exit 1
 fi
 
-session=${AOC_SESSION:-}
-session_file=${XDG_CONFIG_HOME:-$HOME/.config}/aoc/session
-if [[ -z $session && -r $session_file ]]; then
-  session=$(<"$session_file")
-fi
-if [[ -z $session ]]; then
-  echo "Missing session cookie: set AOC_SESSION or save it in $session_file" >&2
-  exit 1
-fi
-
-contact=$(git config user.email || true)
+load_session
 mkdir -p "$(dirname "$input")"
 download=$(mktemp "$input.XXXXXX")
 trap 'rm -f "$download"' EXIT
 
-# The cookie is passed through a file descriptor rather than an argument,
-# so it doesn't show up in the process list.
-status=$(curl --silent --show-error \
-  --user-agent "github.com/AlexFigas/advent-of-code${contact:+ by $contact}" \
-  --header @<(printf 'Cookie: session=%s\n' "$session") \
-  --output "$download" --write-out '%{http_code}' \
+status=$(aoc_curl --output "$download" --write-out '%{http_code}' \
   "https://adventofcode.com/$year/day/$day/input")
 
 case $status in

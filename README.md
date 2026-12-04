@@ -17,15 +17,18 @@ just run 2026 3       # run day 3 of 2026, downloading its input if needed
 just test 2026        # run 2026's tests (just test 2026 3: only day 3's)
 just check 2026       # compare each day's output with its recorded answer
 just record 2026 3    # save day 3's output as its answer, once Advent of Code accepts it
+just submit 2026 3    # send day 3's next answer to Advent of Code, saving it if it's right
 just new 2026 4       # start day 4 from the year's template
 just test-all         # run every year's tests
 ```
 
 Inside a year folder, leave the year out: `cd 2026 && just run 3`.
 
-## Puzzle inputs
+## Puzzle inputs and answers
 
-Advent of Code [asks](https://adventofcode.com/about#faq_copying) not to publish puzzle inputs, so the `inputs/` folders are gitignored, and [`scripts/fetch-input`](scripts/fetch-input) downloads each input the first time its day runs. It needs your session cookie: once logged in to adventofcode.com, copy the value of the `session` cookie from your browser's developer tools into `~/.config/aoc/session` (or the `AOC_SESSION` environment variable). It lasts about a month.
+Advent of Code [asks](https://adventofcode.com/about#faq_copying) not to publish puzzle inputs, so the `inputs/` folders are gitignored, and [`scripts/fetch-input`](scripts/fetch-input) downloads each input the first time its day runs. It needs your session cookie: once logged in to adventofcode.com, copy the value of the `session` cookie from your browser's developer tools into one of these, checked in this order: the `AOC_SESSION` environment variable, a line `AOC_SESSION=<value>` in a `.env` file at the repository root (gitignored), or `~/.config/aoc/session`. It lasts about a month.
+
+With the same cookie, [`scripts/submit-answer`](scripts/submit-answer) (`just submit`) sends the answer from the day's `Part N: …` line: for the first part not saved in `answers/` yet, or the part you give (`just submit 2026 3 2`). A right answer is saved in `answers/`. Each run sends at most one request and never retries on its own, and every verdict is logged in `~/.local/state/aoc/submissions.tsv`, so an answer that was already rejected isn't sent again.
 
 ## Layout
 
