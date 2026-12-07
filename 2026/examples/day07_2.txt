@@ -1,0 +1,5 @@
+A is at 0,0
+M is between A and X
+G is +0,-0 from H
+M is +3,+1 from N
+X is +4,+6 from N
