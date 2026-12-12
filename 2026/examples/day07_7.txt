@@ -1,0 +1,2 @@
+SHOVEL is +1,+1 from A
+A is -1,-1 from SHOVEL

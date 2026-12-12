@@ -1,0 +1,4 @@
+A is at 0,0
+B is between A and X
+X is between B and C
+C is at 12,6

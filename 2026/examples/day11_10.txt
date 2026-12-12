@@ -1,0 +1,1 @@
+acc = acc + 1 if acc > 0

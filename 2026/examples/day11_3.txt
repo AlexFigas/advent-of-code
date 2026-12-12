@@ -1,0 +1,2 @@
+acc = acc + 10 if acc < 100
+acc = acc + 10 if acc < 100

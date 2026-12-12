@@ -34,15 +34,15 @@ struct Direction {
   Sides side;
   // The side of the next tile it goes through.
   Sides opposite;
-  std::ptrdiff_t rows;
-  std::ptrdiff_t cols;
+  // Where the next tile is.
+  aoc::Direction way;
 };
 
 constexpr std::array<Direction, 4> kDirections = {{
-    {kUp, kDown, -1, 0},
-    {kRight, kLeft, 0, 1},
-    {kDown, kUp, 1, 0},
-    {kLeft, kRight, 0, -1},
+    {kUp, kDown, aoc::Direction::kUp},
+    {kRight, kLeft, aoc::Direction::kRight},
+    {kDown, kUp, aoc::Direction::kDown},
+    {kLeft, kRight, aoc::Direction::kLeft},
 }};
 
 // A shape of trace: how it's drawn, the two sides it connects through, and how
@@ -80,15 +80,7 @@ std::vector<std::string_view> parse(std::string_view input) {
   if (rows.empty() || rows.front().empty()) {
     throw std::invalid_argument("The sketch is empty");
   }
-  for (const std::string_view row : rows) {
-    if (row.size() != rows.front().size()) {
-      throw std::invalid_argument("The sketch is not rectangular");
-    }
-    const std::size_t col = row.find_first_not_of("#.|-F7LJ");
-    if (col != std::string_view::npos) {
-      throw std::invalid_argument(std::format("Unknown tile {:?}", row[col]));
-    }
-  }
+  aoc::check_grid(rows, "#.|-F7LJ");
   return rows;
 }
 
@@ -166,17 +158,9 @@ class Mainboard {
   // past the edge of the board.
   std::optional<std::size_t> next(std::size_t tile,
                                   const Direction& direction) const {
-    const std::ptrdiff_t row =
-        static_cast<std::ptrdiff_t>(tile / width_) + direction.rows;
-    const std::ptrdiff_t col =
-        static_cast<std::ptrdiff_t>(tile % width_) + direction.cols;
-    if (row < 0 || row >= std::ssize(sketch_) || col < 0 ||
-        col >= std::ssize(sketch_.front())) {
-      return std::nullopt;
-    }
-    const std::size_t next_tile =
-        static_cast<std::size_t>(row) * width_ + static_cast<std::size_t>(col);
-    if (at(next_tile) == kObstruction) {
+    const std::optional<std::size_t> next_tile =
+        aoc::next_tile(width_, sketch_.size(), tile, direction.way);
+    if (next_tile && at(*next_tile) == kObstruction) {
       return std::nullopt;
     }
     return next_tile;
@@ -348,70 +332,73 @@ const bool registered = aoc::register_day(kDay, run);
 }  // namespace
 
 #ifdef AOC_TEST
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 namespace {
 
+using ::testing::ElementsAreArray;
+
 TEST(Day09, Part1) {
   EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), 290521u);
-  EXPECT_EQ(part1(aoc::read_test_input(kDay, 2)), 50104u);
-  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), 1853455u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), 50104u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 4)), 1853455u);
+}
+
+// Checks that test input `input` repairs into the traces of test input
+// `repaired`.
+void expect_repair(int input, bool single_loop, int repaired) {
+  const std::string traces = aoc::read_test_input(kDay, repaired);
+  EXPECT_THAT(repair(aoc::read_test_input(kDay, input), single_loop),
+              ElementsAreArray(aoc::lines(traces)))
+      << "test input " << input;
 }
 
 TEST(Day09, DeducesTheTracesTheExamplesDo) {
-  EXPECT_EQ(repair(aoc::read_test_input(kDay, 1), /*single_loop=*/false),
-            (std::vector<std::string>{"F-7#F7", "L.....", "F..JF.", "L..7..",
-                                      "F.....", "L-J#LJ"}));
-  EXPECT_EQ(repair(aoc::read_test_input(kDay, 3), /*single_loop=*/false),
-            (std::vector<std::string>{"F7F-.....7", "|||F..|L..", "..||FJL-..",
-                                      "...LJF-..J", "L..7#L..-7", "F..JF-.F7|",
-                                      "|F7#L..|||", "|||F...JLJ", "||||..---7",
-                                      "LJLJL----J"}));
+  expect_repair(1, /*single_loop=*/false, 2);
+  expect_repair(4, /*single_loop=*/false, 5);
 }
 
 TEST(Day09, Part2) {
   EXPECT_EQ(part2(aoc::read_test_input(kDay, 1)), 662985u);
-  EXPECT_EQ(part2(aoc::read_test_input(kDay, 2)), 50104u);
-  EXPECT_EQ(part2(aoc::read_test_input(kDay, 3)), 2663193u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 3)), 50104u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 4)), 2663193u);
 }
 
 TEST(Day09, RepairsTheExamplesIntoASingleLoop) {
-  EXPECT_EQ(repair(aoc::read_test_input(kDay, 1), /*single_loop=*/true),
-            (std::vector<std::string>{"F-7#F7", "L7|FJ|", "FJLJFJ", "L7F7L7",
-                                      "FJ|L7|", "L-J#LJ"}));
-  EXPECT_EQ(repair(aoc::read_test_input(kDay, 3), /*single_loop=*/true),
-            (std::vector<std::string>{"F7F-7F7F-7", "|||FJ||L7|", "||||FJL-J|",
-                                      "|LJLJF---J", "L--7#L---7", "F--JF-7F7|",
-                                      "|F7#L7||||", "|||F7|LJLJ", "|||||L---7",
-                                      "LJLJL----J"}));
+  expect_repair(1, /*single_loop=*/true, 6);
+  expect_repair(4, /*single_loop=*/true, 7);
 }
 
 TEST(Day09, RejectsTracesThatFormMoreThanOneLoop) {
   // Two loops are fine for Part 1, which only deduces what it can.
-  EXPECT_EQ(part1("F7F7\nLJLJ"), 112120u);
-  EXPECT_THROW(part2("F7F7\nLJLJ"), std::invalid_argument);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 8)), 112120u);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 8)), std::invalid_argument);
 }
 
 TEST(Day09, RejectsDamagedTracesThatCantAllBeDeduced) {
   // There are 6 ways to make a single loop through every tile.
-  EXPECT_THROW(part2("....\n....\n....\n...."), std::invalid_argument);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 9)), std::invalid_argument);
 }
 
 TEST(Day09, RejectsTracesThatCantConnectInExactlyTwoDirections) {
   // The F connects to an obstruction.
-  EXPECT_THROW(part1("F#\nLJ"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 10)), std::invalid_argument);
   // The F connects to the | on its right, but the | doesn't connect back.
-  EXPECT_THROW(part1("F--7\n|F||\n||||\nLJLJ"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 11)), std::invalid_argument);
   // The damaged trace has nothing to connect to.
-  EXPECT_THROW(part1("F-7\n|.|\nL-J"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 12)), std::invalid_argument);
   // The damaged trace would connect in all four directions.
-  EXPECT_THROW(part1("#F7\nF.J\nLJ#"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 13)), std::invalid_argument);
 }
 
 TEST(Day09, RejectsInvalidSketches) {
-  EXPECT_THROW(parse(""), std::invalid_argument);
-  EXPECT_THROW(parse("F7\nLJJ"), std::invalid_argument);
-  EXPECT_THROW(parse("F7\nLS"), std::invalid_argument);
+  // Empty, not rectangular, and with an unknown tile.
+  for (const int input : {14, 15, 16}) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace

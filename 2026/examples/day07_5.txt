@@ -1,0 +1,3 @@
+SHOVEL is at 1,2
+A is at 1,0
+SHOVEL is +0,+3 from A

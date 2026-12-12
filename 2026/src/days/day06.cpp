@@ -3,11 +3,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <optional>
 #include <print>
-#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -27,7 +27,7 @@ using Id = std::uint32_t;
 // The IDs of a grid's lights, row by row.
 using Grid = std::vector<std::vector<Id>>;
 
-// Stands for no light, or no way to reach one.
+// Stands for no light.
 constexpr std::size_t kNone = std::numeric_limits<std::size_t>::max();
 
 // The lights of an instruction manual and the wires between them, with the
@@ -55,13 +55,14 @@ Wiring parse(std::string_view input) {
     return it->second;
   };
   for (const std::string_view line : aoc::lines(input)) {
-    const std::size_t dash = line.find('-');
-    if (dash == std::string_view::npos) {
-      throw std::invalid_argument(std::format("No '-' in {:?}", line));
+    const std::vector<std::string_view> ends = aoc::split(line, "-");
+    if (ends.size() != 2) {
+      throw std::invalid_argument(
+          std::format("Expected one '-' in {:?}", line));
     }
-    const std::size_t light = number(line.substr(0, dash));
-    for (const auto id : std::views::split(line.substr(dash + 1), ',')) {
-      const std::size_t other = number(std::string_view(id.begin(), id.end()));
+    const std::size_t light = number(ends[0]);
+    for (const std::string_view id : aoc::split(ends[1], ",")) {
+      const std::size_t other = number(id);
       wiring.wires[light].push_back(other);
       wiring.wires[other].push_back(light);
     }
@@ -74,22 +75,14 @@ Wiring parse(std::string_view input) {
   return wiring;
 }
 
-// How many wires away from `start` each light is, or kNone.
-std::vector<std::size_t> distances(const Wiring& wiring, std::size_t start) {
-  std::vector<std::size_t> distance(wiring.ids.size(), kNone);
-  distance[start] = 0;
-  // Breadth-first, so lights are reached closest first.
-  std::vector<std::size_t> reached = {start};
-  for (std::size_t i = 0; i < reached.size(); ++i) {
-    const std::size_t light = reached[i];
-    for (const std::size_t next : wiring.wires[light]) {
-      if (distance[next] == kNone) {
-        distance[next] = distance[light] + 1;
-        reached.push_back(next);
-      }
-    }
-  }
-  return distance;
+// How many wires away from `start` each light is, or aoc::kUnreachable.
+std::vector<std::int64_t> distances(const Wiring& wiring, std::size_t start) {
+  return aoc::bfs(wiring.ids.size(), {start},
+                  [&](std::size_t light, auto visit) {
+                    for (const std::size_t next : wiring.wires[light]) {
+                      visit(next);
+                    }
+                  });
 }
 
 // The lights laid out as the square grid their wires form, in one of its 8
@@ -114,33 +107,38 @@ Grid untangle(const Wiring& wiring) {
   // Lights are as many wires apart as they are rows and columns apart, so the
   // corners nearest to a corner are on its sides, `side` wires away. Put the
   // first corner at the top left, and one of those at the top right.
-  const std::vector<std::size_t> from_left = distances(wiring, corners[0]);
+  const std::vector<std::int64_t> from_left = distances(wiring, corners[0]);
   const std::size_t top_right = *std::ranges::min_element(
       std::next(corners.begin()), corners.end(), std::ranges::less(),
       [&](std::size_t corner) { return from_left[corner]; });
-  const std::size_t side = from_left[top_right];
-  if (side == kNone || lights != (side + 1) * (side + 1)) {
+  const std::int64_t side = from_left[top_right];
+  if (side == aoc::kUnreachable ||
+      std::cmp_not_equal(lights, (side + 1) * (side + 1))) {
     throw not_a_grid();
   }
-  const std::size_t size = side + 1;
-  const std::vector<std::size_t> from_right = distances(wiring, top_right);
+  const std::size_t size = static_cast<std::size_t>(side) + 1;
+  const std::vector<std::int64_t> from_right = distances(wiring, top_right);
 
   // Then the light at (row, col) is row + col wires away from the top left
   // corner, and row + side - col from the top right one.
   std::vector<std::vector<std::size_t>> layout(
       size, std::vector<std::size_t>(size, kNone));
   for (std::size_t light = 0; light < lights; ++light) {
-    const std::size_t left = from_left[light];
-    const std::size_t right = from_right[light];
-    // Going through the other corner is never shorter than going straight,
-    // so neither of these is negative.
-    const std::size_t twice_row = left + right - side;
-    const std::size_t twice_col = left + side - right;
-    if (left == kNone || twice_row % 2 != 0 || twice_row / 2 >= size ||
-        twice_col / 2 >= size) {
+    // A light reached from one corner is reached from the other one too.
+    if (from_left[light] == aoc::kUnreachable) {
       throw not_a_grid();
     }
-    std::size_t& cell = layout[twice_row / 2][twice_col / 2];
+    const std::int64_t left = from_left[light];
+    const std::int64_t right = from_right[light];
+    // Going through the other corner is never shorter than going straight,
+    // so neither of these is negative.
+    const std::int64_t twice_row = left + right - side;
+    const std::int64_t twice_col = left + side - right;
+    if (twice_row % 2 != 0 || twice_row / 2 > side || twice_col / 2 > side) {
+      throw not_a_grid();
+    }
+    std::size_t& cell = layout[static_cast<std::size_t>(twice_row / 2)]
+                              [static_cast<std::size_t>(twice_col / 2)];
     if (cell != kNone) {
       throw not_a_grid();
     }
@@ -156,13 +154,13 @@ Grid untangle(const Wiring& wiring) {
       if (row > 0) {
         next_to.push_back(layout[row - 1][col]);
       }
-      if (row < side) {
+      if (row + 1 < size) {
         next_to.push_back(layout[row + 1][col]);
       }
       if (col > 0) {
         next_to.push_back(layout[row][col - 1]);
       }
-      if (col < side) {
+      if (col + 1 < size) {
         next_to.push_back(layout[row][col + 1]);
       }
       std::ranges::sort(next_to);
@@ -187,17 +185,7 @@ Id part1(std::string_view input) {
 }
 
 // Cartesian coordinates.
-struct Point {
-  std::int64_t x;
-  std::int64_t y;
-
-  Point operator+(Point other) const { return {x + other.x, y + other.y}; }
-  Point operator-(Point other) const { return {x - other.x, y - other.y}; }
-  friend Point operator*(std::int64_t times, Point point) {
-    return {times * point.x, times * point.y};
-  }
-  bool operator==(const Point&) const = default;
-};
+using aoc::Point;
 
 // A light that has to go at given coordinates.
 struct Anchor {
@@ -269,8 +257,7 @@ Point locate(const Grid& grid, const Anchors& anchors, Id id) {
 // The coordinates of light `id`, as "x,y", once the grid is oriented so that
 // each anchor's light is at its coordinates.
 std::string part2(std::string_view input, const Anchors& anchors, Id id) {
-  const Point at = locate(untangle(parse(input)), anchors, id);
-  return std::format("{},{}", at.x, at.y);
+  return std::format("{}", locate(untangle(parse(input)), anchors, id));
 }
 
 void run() {
@@ -305,7 +292,7 @@ TEST(Day06, RejectsWiresThatDontFormASquareGrid) {
   // The first example without the wire between lights 1 and 4.
   EXPECT_THROW(part1(aoc::read_test_input(kDay, 4)), std::invalid_argument);
   // A triangle.
-  EXPECT_THROW(part1("1-2,3\n2-3"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 5)), std::invalid_argument);
 }
 
 // The example's method: lights 1, 2 and 3 at 11,20, 10,22 and 12,20.
@@ -333,9 +320,11 @@ TEST(Day06, RejectsAnchorsThatDontFixTheOrientation) {
 }
 
 TEST(Day06, RejectsInvalidLines) {
-  EXPECT_THROW(parse("7-8\n6:9"), std::invalid_argument);
-  EXPECT_THROW(parse("7-8,"), std::invalid_argument);
-  EXPECT_THROW(parse("7-x"), std::invalid_argument);
+  for (const int input : {6, 7, 8}) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace

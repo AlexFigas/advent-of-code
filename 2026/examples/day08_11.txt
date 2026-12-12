@@ -1,0 +1,3 @@
+Seed: abcde
+Password end: 60
+Password length: 8

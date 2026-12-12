@@ -3,7 +3,6 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <limits>
 #include <optional>
 #include <print>
@@ -25,95 +24,37 @@ constexpr char kCrystal = '#';
 constexpr char kRobot = '@';
 constexpr char kShelter = 'S';
 
-// The instructions: up, down, left and right.
-constexpr std::size_t kInstructions = 4;
+// The instructions: up, down, left and right, like aoc::kDirections.
+constexpr std::size_t kInstructions = aoc::kDirections.size();
 
 // A region's map, row by row.
 using Region = std::vector<std::string_view>;
 
 // The regions of the map, separated by blank lines.
 std::vector<Region> parse(std::string_view input) {
-  std::vector<Region> regions;
-  Region region;
-  const auto add_region = [&] {
-    if (region.empty()) {
-      throw std::invalid_argument("A region of the map is empty");
-    }
-    for (const std::string_view row : region) {
-      if (row.size() != region.front().size()) {
-        throw std::invalid_argument(std::format(
-            "Region {} of the map is not rectangular", regions.size() + 1));
-      }
-      const std::size_t col = row.find_first_not_of("#.@S");
-      if (col != std::string_view::npos) {
-        throw std::invalid_argument(std::format("Unknown tile {:?}", row[col]));
-      }
-    }
-    regions.push_back(std::exchange(region, {}));
-  };
-  for (const std::string_view row : aoc::lines(input)) {
-    if (row.empty()) {
-      add_region();
-    } else {
-      region.push_back(row);
-    }
+  const std::vector<Region> regions = aoc::paragraphs(input);
+  if (regions.empty()) {
+    throw std::invalid_argument("The map has no regions");
   }
-  add_region();
+  for (const Region& region : regions) {
+    aoc::check_grid(region, "#.@S");
+  }
   return regions;
 }
 
-// The tile next to `tile` of `region` that each instruction moves a robot to,
-// unless a crystal or the edge of the region is in the way.
-std::array<std::optional<std::size_t>, kInstructions> next_tiles(
-    const Region& region, std::size_t tile) {
-  const std::size_t width = region.front().size();
-  std::array<std::optional<std::size_t>, kInstructions> next;
-  if (tile >= width) {
-    next[0] = tile - width;
-  }
-  if (tile + width < region.size() * width) {
-    next[1] = tile + width;
-  }
-  if (tile % width > 0) {
-    next[2] = tile - 1;
-  }
-  if (tile % width + 1 < width) {
-    next[3] = tile + 1;
-  }
-  for (std::optional<std::size_t>& to : next) {
-    if (to && region[*to / width][*to % width] == kCrystal) {
-      to.reset();
-    }
-  }
-  return next;
-}
-
-// Stands for a tile a robot can't reach.
-constexpr std::int64_t kUnreachable = std::numeric_limits<std::int64_t>::max();
+// Whether robots can go onto `tile`.
+bool walkable(char tile) { return tile != kCrystal; }
 
 // How many instructions a robot needs to go from tile `start` of `region` to
-// each of its tiles, numbered row by row, if no other robot were in the way.
+// each of its tiles, numbered row by row, if no other robot were in the way;
+// aoc::kUnreachable for the tiles it can't reach.
 std::vector<std::int64_t> distances(const Region& region, std::size_t start) {
-  const std::size_t width = region.front().size();
-  std::vector<std::int64_t> distance(region.size() * width, kUnreachable);
-  distance[start] = 0;
-  // Breadth-first, so tiles are reached closest first.
-  std::vector<std::size_t> reached = {start};
-  for (std::size_t i = 0; i < reached.size(); ++i) {
-    const std::size_t tile = reached[i];
-    for (const std::optional<std::size_t> next : next_tiles(region, tile)) {
-      if (next && distance[*next] == kUnreachable) {
-        distance[*next] = distance[tile] + 1;
-        reached.push_back(*next);
-      }
-    }
-  }
-  return distance;
+  return aoc::grid_bfs(region, {start}, walkable);
 }
 
 // The least total cost of giving each robot a shelter of its own, where
 // cost[robot][shelter] is what giving that robot that shelter costs, or
-// kUnreachable if it can't have it. std::nullopt if there's no way to.
+// aoc::kUnreachable if it can't have it. std::nullopt if there's no way to.
 //
 // The Hungarian algorithm, in O(robots² shelters): it adds the robots one at a
 // time, each time finding the cheapest way to give the new robot a shelter,
@@ -131,7 +72,7 @@ std::optional<std::int64_t> cheapest_assignment(
   std::int64_t largest = 0;
   for (const std::vector<std::int64_t>& row : cost) {
     for (const std::int64_t price : row) {
-      if (price != kUnreachable) {
+      if (price != aoc::kUnreachable) {
         largest = std::max(largest, price);
       }
     }
@@ -142,7 +83,7 @@ std::optional<std::int64_t> cheapest_assignment(
   // robot being added, before it has a shelter.
   const auto cost_of = [&](std::size_t robot, std::size_t shelter) {
     const std::int64_t price = cost[robot - 1][shelter - 1];
-    return price == kUnreachable ? unreachable_cost : price;
+    return price == aoc::kUnreachable ? unreachable_cost : price;
   };
   constexpr std::int64_t kInfinity = std::numeric_limits<std::int64_t>::max();
   std::vector<std::int64_t> robot_potential(robots + 1);
@@ -201,7 +142,7 @@ std::optional<std::int64_t> cheapest_assignment(
   for (std::size_t shelter = 1; shelter <= shelters; ++shelter) {
     if (owner[shelter] != 0) {
       const std::int64_t price = cost[owner[shelter] - 1][shelter - 1];
-      if (price == kUnreachable) {
+      if (price == aoc::kUnreachable) {
         return std::nullopt;
       }
       total += price;
@@ -251,10 +192,7 @@ std::uint64_t fewest_instructions(const Region& region) {
 std::uint64_t part1(std::string_view input) {
   std::uint64_t product = 1;
   for (const Region& region : parse(input)) {
-    if (__builtin_mul_overflow(product, fewest_instructions(region),
-                               &product)) {
-      throw std::overflow_error("The product doesn't fit in 64 bits");
-    }
+    product = aoc::checked_multiply(product, fewest_instructions(region));
   }
   return product;
 }
@@ -285,33 +223,32 @@ std::vector<Robot> broadcast_robots(const Region& region) {
     if (at(start) != kRobot) {
       continue;
     }
-    // Number the tiles the robot can reach, breadth-first.
-    std::vector<std::uint32_t> number(tiles, kNotReached);
-    number[start] = 0;
+    // Number the tiles the robot can reach, from its start.
+    const std::vector<std::int64_t> steps = distances(region, start);
     std::vector<std::size_t> reached = {start};
-    for (std::size_t i = 0; i < reached.size(); ++i) {
-      if (i > 0 && at(reached[i]) == kRobot) {
-        throw std::invalid_argument(
-            "In broadcast mode, each robot must be alone in its part of the "
-            "region");
-      }
-      for (const std::optional<std::size_t> next :
-           next_tiles(region, reached[i])) {
-        if (next && number[*next] == kNotReached) {
-          number[*next] = static_cast<std::uint32_t>(reached.size());
-          reached.push_back(*next);
+    for (std::size_t tile = 0; tile < tiles; ++tile) {
+      if (tile != start && steps[tile] != aoc::kUnreachable) {
+        if (at(tile) == kRobot) {
+          throw std::invalid_argument(
+              "In broadcast mode, each robot must be alone in its part of the "
+              "region");
         }
+        reached.push_back(tile);
       }
+    }
+    std::vector<std::uint32_t> number(tiles, kNotReached);
+    for (std::size_t i = 0; i < reached.size(); ++i) {
+      number[reached[i]] = static_cast<std::uint32_t>(i);
     }
     Robot robot;
     for (const std::size_t tile : reached) {
-      const std::array<std::optional<std::size_t>, kInstructions> next =
-          next_tiles(region, tile);
       std::array<std::uint32_t, kInstructions> step;
       for (std::size_t instruction = 0; instruction < kInstructions;
            ++instruction) {
+        const std::optional<std::size_t> next = aoc::next_tile(
+            width, region.size(), tile, aoc::kDirections[instruction]);
         // A robot that can't follow an instruction stays where it is.
-        step[instruction] = number[next[instruction].value_or(tile)];
+        step[instruction] = number[next && walkable(at(*next)) ? *next : tile];
       }
       robot.step.push_back(step);
       robot.shelter.push_back(at(tile) == kShelter);
@@ -328,10 +265,6 @@ std::vector<Robot> broadcast_robots(const Region& region) {
 // together, from every combination of their tiles: a pattern database.
 class GroupDistances {
  public:
-  // Stands for no way to bring the group onto shelters together.
-  static constexpr std::uint16_t kNever =
-      std::numeric_limits<std::uint16_t>::max();
-
   GroupDistances(const std::vector<Robot>& robots,
                  std::vector<std::size_t> group)
       : group_(std::move(group)) {
@@ -342,7 +275,6 @@ class GroupDistances {
       stride_.push_back(combinations);
       combinations *= robots[robot].step.size();
     }
-    fewest_.assign(combinations, kNever);
 
     // For each robot of the group: its shelters, and the tiles from which
     // each instruction takes it to each tile.
@@ -365,21 +297,16 @@ class GroupDistances {
     }
 
     // Breadth-first, backward from every combination of shelters.
-    std::vector<std::size_t> reached;
     std::vector<const std::vector<std::uint32_t>*> options(group_.size());
     for (std::size_t k = 0; k < group_.size(); ++k) {
       options[k] = &shelters[k];
     }
+    std::vector<std::size_t> sheltered;
     for_each_combination(options, [&](std::size_t combination) {
-      fewest_[combination] = 0;
-      reached.push_back(combination);
+      sheltered.push_back(combination);
     });
     std::vector<std::size_t> tiles(group_.size());
-    for (std::size_t i = 0; i < reached.size(); ++i) {
-      const std::size_t combination = reached[i];
-      if (fewest_[combination] + 1 == kNever) {
-        throw std::overflow_error("Too many instructions to count");
-      }
+    const auto for_each_previous = [&](std::size_t combination, auto visit) {
       for (std::size_t k = 0; k < group_.size(); ++k) {
         tiles[k] = combination / stride_[k] % from[k].size();
       }
@@ -388,19 +315,15 @@ class GroupDistances {
         for (std::size_t k = 0; k < group_.size(); ++k) {
           options[k] = &from[k][tiles[k]][instruction];
         }
-        for_each_combination(options, [&](std::size_t before) {
-          if (fewest_[before] == kNever) {
-            fewest_[before] =
-                static_cast<std::uint16_t>(fewest_[combination] + 1);
-            reached.push_back(before);
-          }
-        });
+        for_each_combination(options, visit);
       }
-    }
+    };
+    fewest_ = aoc::bfs(combinations, sheltered, for_each_previous);
   }
 
-  // The fewest instructions for the group, when each robot i is on tiles[i].
-  std::uint16_t fewest(const std::vector<std::uint32_t>& tiles) const {
+  // The fewest instructions for the group, when each robot i is on tiles[i];
+  // aoc::kUnreachable if they can't all get onto shelters together.
+  std::int64_t fewest(const std::vector<std::uint32_t>& tiles) const {
     std::size_t combination = 0;
     for (std::size_t k = 0; k < group_.size(); ++k) {
       combination += tiles[group_[k]] * stride_[k];
@@ -441,7 +364,7 @@ class GroupDistances {
 
   std::vector<std::size_t> group_;
   std::vector<std::size_t> stride_;
-  std::vector<std::uint16_t> fewest_;
+  std::vector<std::int64_t> fewest_;
 };
 
 // The most combinations of tiles a pattern database covers: bigger ones make
@@ -504,7 +427,7 @@ std::uint64_t fewest_broadcasts(const Region& region) {
     databases.emplace_back(robots, std::move(group));
   }
   const auto estimate = [&](const std::vector<std::uint32_t>& tiles) {
-    std::uint16_t most = 0;
+    std::int64_t most = 0;
     for (const GroupDistances& database : databases) {
       most = std::max(most, database.fewest(tiles));
     }
@@ -525,10 +448,10 @@ std::uint64_t fewest_broadcasts(const Region& region) {
       }
       it->second = count;
     }
-    const std::uint16_t left = estimate(tiles);
+    const std::int64_t left = estimate(tiles);
     // Unless some group can't get there anymore.
-    if (left != GroupDistances::kNever) {
-      const std::size_t total = std::size_t{count} + left;
+    if (left != aoc::kUnreachable) {
+      const std::size_t total = count + static_cast<std::size_t>(left);
       if (total >= to_expand.size()) {
         to_expand.resize(total + 1);
       }
@@ -576,9 +499,7 @@ std::uint64_t fewest_broadcasts(const Region& region) {
 std::uint64_t part2(std::string_view input) {
   std::uint64_t product = 1;
   for (const Region& region : parse(input)) {
-    if (__builtin_mul_overflow(product, fewest_broadcasts(region), &product)) {
-      throw std::overflow_error("The product doesn't fit in 64 bits");
-    }
+    product = aoc::checked_multiply(product, fewest_broadcasts(region));
   }
   return product;
 }
@@ -599,13 +520,13 @@ const bool registered = aoc::register_day(kDay, run);
 
 namespace {
 
-TEST(Day10, Part1) { EXPECT_EQ(part1(aoc::read_test_input(kDay)), 48384u); }
+TEST(Day10, Part1) { EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), 48384u); }
 
-TEST(Day10, Part2) { EXPECT_EQ(part2(aoc::read_test_input(kDay)), 11424u); }
+TEST(Day10, Part2) { EXPECT_EQ(part2(aoc::read_test_input(kDay, 1)), 11424u); }
 
 TEST(Day10, FewestBroadcastsForEachRegion) {
   std::vector<std::uint64_t> fewest;
-  for (const Region& region : parse(aoc::read_test_input(kDay))) {
+  for (const Region& region : parse(aoc::read_test_input(kDay, 1))) {
     fewest.push_back(fewest_broadcasts(region));
   }
   EXPECT_EQ(fewest, (std::vector<std::uint64_t>{21, 16, 34}));
@@ -614,43 +535,30 @@ TEST(Day10, FewestBroadcastsForEachRegion) {
 TEST(Day10, BroadcastsCanUseAnyShelterARobotReaches) {
   // Moving the top robot right takes the bottom one to its right shelter: it
   // could never be on its left shelter at the same time.
-  EXPECT_EQ(part2("@.S##\n"
-                  "#####\n"
-                  "S.@.S"),
-            2u);
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 2)), 2u);
 }
 
 TEST(Day10, RejectsRobotsThatCanReachEachOtherInBroadcastMode) {
-  EXPECT_EQ(part1("#@@SS#"), 4u);
-  EXPECT_THROW(part2("#@@SS#"), std::invalid_argument);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), 4u);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 3)), std::invalid_argument);
 }
 
 TEST(Day10, RejectsRobotsThatCantAllBeOnSheltersTogether) {
   // The robots move the same way in the same corridor, so the top one can't
   // get to the right of the bottom one, though each can reach its shelter.
-  EXPECT_EQ(part1("@.S\n"
-                  "###\n"
-                  "S.@"),
-            4u);
-  EXPECT_THROW(part2("@.S\n"
-                     "###\n"
-                     "S.@"),
-               std::invalid_argument);
-  EXPECT_THROW(part2("@#S"), std::invalid_argument);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 4)), 4u);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 4)), std::invalid_argument);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 5)), std::invalid_argument);
 }
 
 TEST(Day10, RejectsTooManyRobotsToSearch) {
-  // Each of these robots' tiles takes 1 bit of a 64-bit state.
-  std::string robots;
-  for (int i = 0; i < 65; ++i) {
-    robots += "#@S";
-  }
-  EXPECT_THROW(part2(robots), std::overflow_error);
+  // 65 robots, each of whose tiles takes 1 bit of a 64-bit state.
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 6)), std::overflow_error);
 }
 
 TEST(Day10, FewestInstructionsForEachRegion) {
   std::vector<std::uint64_t> fewest;
-  for (const Region& region : parse(aoc::read_test_input(kDay))) {
+  for (const Region& region : parse(aoc::read_test_input(kDay, 1))) {
     fewest.push_back(fewest_instructions(region));
   }
   EXPECT_EQ(fewest, (std::vector<std::uint64_t>{28, 36, 48}));
@@ -659,15 +567,9 @@ TEST(Day10, FewestInstructionsForEachRegion) {
 TEST(Day10, GivesEachRobotTheShelterThatsBestForAll) {
   // The left robot's closest shelter is the one on its right, but that one is
   // best left to the right robot: 2 + 6 instructions, not 1 + 9.
-  EXPECT_EQ(part1("############\n"
-                  "#S.@S.....@#\n"
-                  "############"),
-            8u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 7)), 8u);
   // A robot can leave shelters empty.
-  EXPECT_EQ(part1("#######\n"
-                  "#S@.SS#\n"
-                  "#######"),
-            1u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 8)), 1u);
 }
 
 TEST(Day10, FindsTheCheapestAssignment) {
@@ -678,30 +580,22 @@ TEST(Day10, FindsTheCheapestAssignment) {
 
 TEST(Day10, RobotsInTheWayCostNoInstructions) {
   // The robots can't pass each other, and don't need to.
-  EXPECT_EQ(part1("########\n"
-                  "#@@..SS#\n"
-                  "########"),
-            8u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 9)), 8u);
 }
 
 TEST(Day10, RobotsOnlyGetSheltersTheyCanReach) {
   // Crossing over would be shorter, if the crystals didn't block the way.
-  EXPECT_EQ(part1("#########\n"
-                  "#@..S#S@#\n"
-                  "#########"),
-            4u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 10)), 4u);
 }
 
 TEST(Day10, RobotsStayInTheirRegion) {
   // Not 1, by moving right off the first row onto the S.
-  EXPECT_EQ(part1("..@\n"
-                  "S.."),
-            3u);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 11)), 3u);
 }
 
 TEST(Day10, RejectsProductsTooBigFor64Bits) {
   // A region that takes 1000 instructions.
-  const std::string region = "@" + std::string(999, '.') + "S\n";
+  const std::string region = aoc::read_test_input(kDay, 12);
   const auto regions = [&](int count) {
     std::string input = region;
     for (int i = 1; i < count; ++i) {
@@ -714,17 +608,19 @@ TEST(Day10, RejectsProductsTooBigFor64Bits) {
 }
 
 TEST(Day10, RejectsRobotsThatCantEachReachTheirOwnShelter) {
-  EXPECT_THROW(part1("#####\n#@@S#\n#####"), std::invalid_argument);
-  EXPECT_THROW(part1("#####\n#@#S#\n#####"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 13)), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 14)), std::invalid_argument);
   // Two shelters, but only one that the robots can reach.
-  EXPECT_THROW(part1("#######\n#@S@#S#\n#######"), std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 15)), std::invalid_argument);
 }
 
 TEST(Day10, RejectsInvalidMaps) {
-  EXPECT_THROW(parse(""), std::invalid_argument);
-  EXPECT_THROW(parse("#@S#\n\n\n#@S#"), std::invalid_argument);
-  EXPECT_THROW(parse("#@S#\n#@S"), std::invalid_argument);
-  EXPECT_THROW(parse("#@S#\n#@X#"), std::invalid_argument);
+  // Empty, not rectangular, and with an unknown tile.
+  for (const int input : {16, 17, 18}) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace

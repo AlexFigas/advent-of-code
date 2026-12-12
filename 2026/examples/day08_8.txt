@@ -1,0 +1,2 @@
+Seed: abcde
+Password start: 60

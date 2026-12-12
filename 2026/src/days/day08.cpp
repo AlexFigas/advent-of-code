@@ -49,8 +49,7 @@ Parameters parse(std::string_view input) {
   };
   constexpr std::string_view kLetters =
       "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  if (parameters.seed.empty() ||
-      parameters.seed.find_first_not_of(kLetters) != std::string_view::npos) {
+  if (!aoc::consists_of(parameters.seed, kLetters)) {
     throw std::invalid_argument(
         std::format("The seed {:?} isn't letters", parameters.seed));
   }
@@ -63,15 +62,6 @@ Parameters parse(std::string_view input) {
 // Thrown for letters too far into the extended seed to find.
 std::overflow_error too_far() {
   return std::overflow_error("That letter is too far into the extended seed");
-}
-
-// a + b. Throws std::overflow_error if that doesn't fit.
-std::uint64_t add(std::uint64_t a, std::uint64_t b) {
-  std::uint64_t sum = 0;
-  if (__builtin_add_overflow(a, b, &sum)) {
-    throw too_far();
-  }
-  return sum;
 }
 
 // How many letters steps 1 to `steps` append to the seed, together.
@@ -118,7 +108,7 @@ char letter_at(std::string_view seed, std::uint64_t index) {
 // extended far enough.
 std::string password(std::string_view seed, std::uint64_t start,
                      std::uint64_t length) {
-  const std::uint64_t end = add(start - 1, length);
+  const std::uint64_t end = aoc::checked_add(start - 1, length);
   std::string letters;
   for (std::uint64_t index = start - 1; index < end; ++index) {
     letters += letter_at(seed, index);
@@ -133,7 +123,8 @@ std::string part1(std::string_view input) {
 
 std::string part2(std::string_view input) {
   const Parameters parameters = parse(input);
-  return password(parameters.seed, add(parameters.start, kStartChange),
+  return password(parameters.seed,
+                  aoc::checked_add(parameters.start, kStartChange),
                   parameters.length);
 }
 
@@ -153,50 +144,41 @@ const bool registered = aoc::register_day(kDay, run);
 
 namespace {
 
-TEST(Day08, Part1) { EXPECT_EQ(part1(aoc::read_test_input(kDay)), "dceacbed"); }
+TEST(Day08, Part1) {
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 1)), "dceacbed");
+}
 
-TEST(Day08, Part2) { EXPECT_EQ(part2(aoc::read_test_input(kDay)), "edebcaac"); }
+TEST(Day08, Part2) {
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 1)), "edebcaac");
+}
 
 TEST(Day08, ExtendsTheSeedLikeTheExample) {
   // Every letter of the example after step 11.
-  EXPECT_EQ(password("abcde", 1, 71),
-            "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbe"
-            "deacc");
+  const std::string example = aoc::read_test_input(kDay, 1);
+  const std::string extended = aoc::read_test_input(kDay, 2);
+  EXPECT_EQ(password(parse(example).seed, 1, 71), aoc::lines(extended).front());
 }
 
 TEST(Day08, RejectsSeedsTooShortToExtend) {
   // Step 1 makes "aa", but step 2 needs 2 letters from the 2nd one.
-  EXPECT_EQ(part1("Seed: a\nPassword start: 2\nPassword length: 1"), "a");
-  EXPECT_THROW(part1("Seed: a\nPassword start: 3\nPassword length: 1"),
-               std::invalid_argument);
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), "a");
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 4)), std::invalid_argument);
 }
 
 TEST(Day08, RejectsLettersTooFarToFind) {
   // More than 2^63 letters after the seed.
-  EXPECT_THROW(part1("Seed: abcde\nPassword start: 10000000000000000000\n"
-                     "Password length: 1"),
-               std::overflow_error);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 5)), std::overflow_error);
   // Past 2^64.
-  EXPECT_THROW(part1("Seed: abcde\nPassword start: 18446744073709551615\n"
-                     "Password length: 2"),
-               std::overflow_error);
-  EXPECT_THROW(part2("Seed: abcde\nPassword start: 18446744073709551615\n"
-                     "Password length: 1"),
-               std::overflow_error);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 6)), std::overflow_error);
+  EXPECT_THROW(part2(aoc::read_test_input(kDay, 7)), std::overflow_error);
 }
 
 TEST(Day08, RejectsInvalidParameters) {
-  EXPECT_THROW(parse("Seed: abcde\nPassword start: 60"), std::invalid_argument);
-  EXPECT_THROW(parse("Seed: abc1e\nPassword start: 60\nPassword length: 8"),
-               std::invalid_argument);
-  EXPECT_THROW(parse("Seed: \nPassword start: 60\nPassword length: 8"),
-               std::invalid_argument);
-  EXPECT_THROW(parse("Seed: abcde\nPassword end: 60\nPassword length: 8"),
-               std::invalid_argument);
-  EXPECT_THROW(parse("Seed: abcde\nPassword start: 0\nPassword length: 8"),
-               std::invalid_argument);
-  EXPECT_THROW(parse("Seed: abcde\nPassword start: 60\nPassword length: -8"),
-               std::invalid_argument);
+  for (const int input : {8, 9, 10, 11, 12, 13}) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace

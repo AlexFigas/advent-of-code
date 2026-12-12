@@ -27,6 +27,8 @@ constexpr int kExpansions = 8;
 
 constexpr char kEmpty = '.';
 
+bool empty(char tile) { return tile == kEmpty; }
+
 // The sides of a room, or of a block of rooms, clockwise from the north.
 constexpr std::size_t kNorth = 0;
 constexpr std::size_t kEast = 1;
@@ -78,13 +80,7 @@ void check(const Schematic& schematic) {
         }
       }
     }
-    for (const std::string_view row : room.mundane) {
-      if (const std::size_t col = row.find_first_not_of("#.");
-          col != std::string_view::npos) {
-        throw std::invalid_argument(
-            std::format("Unknown tile {:?} in room {:?}", row[col], name));
-      }
-    }
+    aoc::check_grid(room.mundane, "#.");
     const std::size_t last = mundane_size - 1;
     for (std::size_t i = 0; i < mundane_size; ++i) {
       const bool doorways = i == mundane_size / 2;
@@ -103,38 +99,24 @@ void check(const Schematic& schematic) {
 // Lines like 'Room "T":', followed by the room's diagram in recursive mode and
 // then in mundane mode, each after a blank line.
 Schematic parse(std::string_view input) {
-  const std::vector<std::string_view> lines = aoc::lines(input);
-  std::size_t line = 0;
-  const auto skip_blank_lines = [&] {
-    while (line < lines.size() && lines[line].empty()) {
-      ++line;
-    }
-  };
-  const auto diagram = [&] {
-    std::vector<std::string_view> rows;
-    while (line < lines.size() && !lines[line].empty()) {
-      rows.push_back(lines[line++]);
-    }
-    return rows;
-  };
+  const std::vector<std::vector<std::string_view>> paragraphs =
+      aoc::paragraphs(input);
   Schematic schematic;
-  skip_blank_lines();
-  while (line < lines.size()) {
-    const std::string_view header = lines[line++];
+  for (std::size_t i = 0; i < paragraphs.size(); i += 3) {
+    const std::string_view header = paragraphs[i].front();
     if (header.size() != 9 || !header.starts_with("Room \"") ||
         !header.ends_with("\":")) {
       throw std::invalid_argument(
           std::format("Expected a room's name, not {:?}", header));
     }
     const char name = header[6];
-    skip_blank_lines();
-    std::vector<std::string_view> recursive = diagram();
-    skip_blank_lines();
-    std::vector<std::string_view> mundane = diagram();
-    skip_blank_lines();
+    if (paragraphs[i].size() != 1 || i + 2 >= paragraphs.size()) {
+      throw std::invalid_argument(std::format(
+          "Room {:?} needs a diagram in each mode, after blank lines", name));
+    }
     if (!schematic
-             .emplace(name, Room{.recursive = std::move(recursive),
-                                 .mundane = std::move(mundane)})
+             .emplace(name, Room{.recursive = paragraphs[i + 1],
+                                 .mundane = paragraphs[i + 2]})
              .second) {
       throw std::invalid_argument(
           std::format("Room {:?} is in the schematic twice", name));
@@ -144,11 +126,8 @@ Schematic parse(std::string_view input) {
   return schematic;
 }
 
-// Stands for no way between two doorways.
-constexpr std::int64_t kNoWay = std::numeric_limits<std::int64_t>::max();
-
 // The fewest steps between the doorways in the middle of each two sides of a
-// room or block of rooms, without leaving it, or kNoWay.
+// room or block of rooms, without leaving it, or aoc::kUnreachable.
 using Crossings = std::array<std::array<std::int64_t, kSides>, kSides>;
 
 // The crossings of a room deployed in mundane mode, step by step.
@@ -163,31 +142,8 @@ Crossings mundane_crossings(const std::vector<std::string_view>& room) {
   doorways[kWest] = middle * size;
   Crossings crossings;
   for (std::size_t from = 0; from < kSides; ++from) {
-    // Breadth-first, so tiles are reached closest first.
-    std::vector<std::int64_t> steps(size * size, kNoWay);
-    steps[doorways[from]] = 0;
-    std::vector<std::size_t> reached = {doorways[from]};
-    for (std::size_t i = 0; i < reached.size(); ++i) {
-      const std::size_t tile = reached[i];
-      const auto visit = [&](std::size_t next) {
-        if (room[next / size][next % size] == kEmpty && steps[next] == kNoWay) {
-          steps[next] = steps[tile] + 1;
-          reached.push_back(next);
-        }
-      };
-      if (tile >= size) {
-        visit(tile - size);
-      }
-      if (tile + size < steps.size()) {
-        visit(tile + size);
-      }
-      if (tile % size > 0) {
-        visit(tile - 1);
-      }
-      if (tile % size + 1 < size) {
-        visit(tile + 1);
-      }
-    }
+    const std::vector<std::int64_t> steps =
+        aoc::grid_bfs(room, {doorways[from]}, empty);
     for (std::size_t to = 0; to < kSides; ++to) {
       crossings[from][to] = steps[doorways[to]];
     }
@@ -227,7 +183,7 @@ std::map<char, Crossings> expand(const Schematic& schematic,
       const std::size_t col = from / kSides % size;
       const Crossings& block = below.at(blocks[row][col]);
       for (std::size_t other = 0; other < kSides; ++other) {
-        if (other != side && block[side][other] != kNoWay) {
+        if (other != side && block[side][other] != aoc::kUnreachable) {
           visit(from - side + other, block[side][other]);
         }
       }
@@ -296,7 +252,7 @@ std::map<char, Crossings> expand(const Schematic& schematic,
     // Dijkstra's algorithm from the doorway in the middle of each side.
     Crossings& block = crossings[name];
     for (std::size_t from = 0; from < kSides; ++from) {
-      std::vector<std::int64_t> steps(ports, kNoWay);
+      std::vector<std::int64_t> steps(ports, aoc::kUnreachable);
       using Reached = std::pair<std::int64_t, std::size_t>;
       std::priority_queue<Reached, std::vector<Reached>, std::greater<>>
           to_expand;
@@ -310,10 +266,7 @@ std::map<char, Crossings> expand(const Schematic& schematic,
           continue;
         }
         for_each_next(port_reached, [&](std::size_t next, std::int64_t more) {
-          std::int64_t total = 0;
-          if (__builtin_add_overflow(so_far, more, &total)) {
-            throw std::overflow_error("Too many steps to count in 64 bits");
-          }
+          const std::int64_t total = aoc::checked_add(so_far, more);
           if (total < steps[next]) {
             steps[next] = total;
             to_expand.emplace(total, next);
@@ -349,7 +302,7 @@ std::int64_t fewest_steps(const Schematic& schematic, char workshop,
   }
   // The other empty spaces on the left lead nowhere, as expand() checked.
   const std::int64_t steps = crossings.at(workshop)[kWest][kEast];
-  if (steps == kNoWay) {
+  if (steps == aoc::kUnreachable) {
     throw std::invalid_argument("There's no way across the workshop");
   }
   return steps;
@@ -370,9 +323,12 @@ const bool registered = aoc::register_day(kDay, run);
 }  // namespace
 
 #ifdef AOC_TEST
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 namespace {
+
+using ::testing::ElementsAreArray;
 
 // The map of the workshop made of room `workshop`, deployed in recursive
 // mode, expanded `expansions` times, and then deployed in mundane mode.
@@ -399,43 +355,22 @@ std::vector<std::string> draw(const Schematic& schematic, char workshop,
 }
 
 // The fewest steps across `map`, from any empty space in its leftmost column
-// to any in its rightmost one, searching every tile; -1 if there's no way.
+// to any in its rightmost one, searching every tile; aoc::kUnreachable if
+// there's no way.
 std::int64_t search(const std::vector<std::string>& map) {
-  const std::size_t rows = map.size();
   const std::size_t cols = map.front().size();
-  std::vector<std::int64_t> steps(rows * cols, -1);
-  std::vector<std::size_t> reached;
-  for (std::size_t row = 0; row < rows; ++row) {
-    if (map[row][0] == kEmpty) {
-      steps[row * cols] = 0;
-      reached.push_back(row * cols);
+  std::vector<std::size_t> left;
+  for (std::size_t row = 0; row < map.size(); ++row) {
+    if (empty(map[row][0])) {
+      left.push_back(row * cols);
     }
   }
-  for (std::size_t i = 0; i < reached.size(); ++i) {
-    const std::size_t tile = reached[i];
-    if (tile % cols == cols - 1) {
-      return steps[tile];
-    }
-    const auto visit = [&](std::size_t next) {
-      if (map[next / cols][next % cols] == kEmpty && steps[next] < 0) {
-        steps[next] = steps[tile] + 1;
-        reached.push_back(next);
-      }
-    };
-    if (tile >= cols) {
-      visit(tile - cols);
-    }
-    if (tile + cols < steps.size()) {
-      visit(tile + cols);
-    }
-    if (tile % cols > 0) {
-      visit(tile - 1);
-    }
-    if (tile % cols + 1 < cols) {
-      visit(tile + 1);
-    }
+  const std::vector<std::int64_t> steps = aoc::grid_bfs(map, left, empty);
+  std::int64_t fewest = aoc::kUnreachable;
+  for (std::size_t row = 0; row < map.size(); ++row) {
+    fewest = std::min(fewest, steps[row * cols + cols - 1]);
   }
-  return -1;
+  return fewest;
 }
 
 TEST(Day12, Part1) {
@@ -445,9 +380,8 @@ TEST(Day12, Part1) {
 TEST(Day12, DrawsTheExamplesMap) {
   const std::string input = aoc::read_test_input(kDay, 1);
   const std::string drawn = aoc::read_test_input(kDay, 2);
-  const std::vector<std::string_view> rows = aoc::lines(drawn);
-  EXPECT_EQ(draw(parse(input), kWorkshop, 0),
-            std::vector<std::string>(rows.begin(), rows.end()));
+  EXPECT_THAT(draw(parse(input), kWorkshop, 0),
+              ElementsAreArray(aoc::lines(drawn)));
 }
 
 TEST(Day12, CrossesLikeSearchingTheWholeMap) {
@@ -462,78 +396,41 @@ TEST(Day12, CrossesLikeSearchingTheWholeMap) {
   EXPECT_EQ(fewest_steps(schematic, kWorkshop, 0), 40);
 }
 
-// A corridor from west to east, made of three of itself between rooms with no
-// way through.
-constexpr std::string_view kCorridor = R"(Room "-":
-
-999
----
-999
-
-##.##
-#####
-.....
-#####
-##.##
-
-Room "9":
-
-999
-999
-999
-
-##.##
-#####
-.###.
-#####
-##.##
-)";
-
 TEST(Day12, CrossesDeepWorkshops) {
-  const Schematic corridor = parse(kCorridor);
-  // 5 * 3^(expansions + 1) - 1 steps.
-  EXPECT_EQ(fewest_steps(corridor, '-', 0), 14);
-  EXPECT_EQ(fewest_steps(corridor, '-', 37), 6754258588364960444);
-  EXPECT_THROW(fewest_steps(corridor, '-', 38), std::overflow_error);
+  // A corridor from west to east, made of three of itself between rooms with
+  // no way through: 5 * 3^(expansions + 1) - 1 steps.
+  const std::string corridor = aoc::read_test_input(kDay, 3);
+  EXPECT_EQ(fewest_steps(parse(corridor), '-', 0), 14);
+  EXPECT_EQ(fewest_steps(parse(corridor), '-', 37), 6754258588364960444);
+  EXPECT_THROW(fewest_steps(parse(corridor), '-', 38), std::overflow_error);
   // A room filled with only itself stays the same.
-  const Schematic room = parse("Room \"T\":\n\nT\n\n#.#\n...\n#.#\n");
-  EXPECT_EQ(fewest_steps(room, 'T', 0), 2);
-  EXPECT_EQ(fewest_steps(room, 'T', 100), 2);
+  const std::string room = aoc::read_test_input(kDay, 4);
+  EXPECT_EQ(fewest_steps(parse(room), 'T', 0), 2);
+  EXPECT_EQ(fewest_steps(parse(room), 'T', 100), 2);
 }
 
 TEST(Day12, RejectsBlocksCrossedAwayFromTheMiddleOfTheirSides) {
   // Each room in the block connects all its doorways, so the block's top
   // corners connect to each other.
-  EXPECT_THROW(
-      fewest_steps(parse("Room \"T\":\n\nTTT\nTTT\nTTT\n\n#.#\n...\n#.#\n"),
-                   'T', 0),
-      std::invalid_argument);
+  EXPECT_THROW(fewest_steps(parse(aoc::read_test_input(kDay, 5)), 'T', 0),
+               std::invalid_argument);
 }
 
 TEST(Day12, RejectsWorkshopsWithNoWayAcross) {
-  const Schematic schematic = parse(kCorridor);
-  EXPECT_THROW(fewest_steps(schematic, '9', 0), std::invalid_argument);
-  EXPECT_THROW(fewest_steps(schematic, 'T', 0), std::invalid_argument);
+  const std::string corridor = aoc::read_test_input(kDay, 3);
+  EXPECT_THROW(fewest_steps(parse(corridor), '9', 0), std::invalid_argument);
+  EXPECT_THROW(fewest_steps(parse(corridor), 'T', 0), std::invalid_argument);
 }
 
 TEST(Day12, RejectsInvalidSchematics) {
-  // A valid room, with each diagram changed.
-  const auto room = [](std::string_view recursive, std::string_view mundane) {
-    return std::format("Room \"T\":\n\n{}\n\n{}\n\n", recursive, mundane);
-  };
-  EXPECT_NO_THROW(parse(room("T", "#.#\n...\n#.#")));
-  EXPECT_THROW(parse(""), std::invalid_argument);
-  EXPECT_THROW(parse("Room T:\n\nT\n\n#.#\n...\n#.#"), std::invalid_argument);
-  EXPECT_THROW(parse(room("T", "#.#\n...\n#.#") + room("T", "#.#\n...\n#.#")),
-               std::invalid_argument);
-  EXPECT_THROW(parse(room("X", "#.#\n...\n#.#")), std::invalid_argument);
-  EXPECT_THROW(parse(room("TT", "#.#\n...\n#.#")), std::invalid_argument);
-  EXPECT_THROW(parse(room("TT\nTT", "#.#\n...\n#.#")), std::invalid_argument);
-  EXPECT_THROW(parse(room("T", "#.#\n.x.\n#.#")), std::invalid_argument);
-  // Doorways away from the middle, or more than one on a wall.
-  EXPECT_THROW(parse(room("T", ".##\n...\n#.#")), std::invalid_argument);
-  EXPECT_THROW(parse(room("T", "#.#\n...\n..#")), std::invalid_argument);
-  EXPECT_THROW(parse(room("T", "#.#\n#..\n#.#")), std::invalid_argument);
+  // No rooms, a header that isn't one, a room twice, a room that isn't in the
+  // schematic, diagrams that aren't the same squares, an unknown tile, and
+  // doorways away from the middle, or more than one on a wall.
+  for (int input = 6; input <= 15; ++input) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace

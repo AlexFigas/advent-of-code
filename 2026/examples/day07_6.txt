@@ -1,0 +1,3 @@
+A is at 0,0
+B is at 1,0
+SHOVEL is between A and B

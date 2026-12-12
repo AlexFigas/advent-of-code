@@ -1,6 +1,5 @@
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <print>
 #include <stdexcept>
 #include <string>
@@ -17,16 +16,7 @@ constexpr int kDay = 3;
 // Rows of the map, where '#' is a tree and '.' is ground.
 std::vector<std::string_view> parse(std::string_view input) {
   const std::vector<std::string_view> rows = aoc::lines(input);
-  for (const std::string_view row : rows) {
-    if (row.size() != rows.front().size()) {
-      throw std::invalid_argument("The map is not rectangular");
-    }
-    const std::size_t col = row.find_first_not_of("#.");
-    if (col != std::string_view::npos) {
-      throw std::invalid_argument(
-          std::format("Unknown map character {:?}", row[col]));
-    }
-  }
+  aoc::check_grid(rows, "#.");
   return rows;
 }
 

@@ -48,8 +48,7 @@ struct Button {
 };
 
 bool is_digits(std::string_view text) {
-  return !text.empty() &&
-         text.find_first_not_of("0123456789") == std::string_view::npos;
+  return aoc::consists_of(text, "0123456789");
 }
 
 Button parse_button(std::string_view word) {
@@ -72,17 +71,14 @@ Button parse_button(std::string_view word) {
       }
       return {.kind = Kind::kDivide, .operand = divisor};
     }
-    if (const std::size_t arrow = label.find("->");
-        arrow != std::string_view::npos) {
-      const std::string_view from = label.substr(0, arrow);
-      const std::string_view to = label.substr(arrow + 2);
-      if (is_digits(from) && is_digits(to)) {
-        return {.kind = Kind::kReplace,
-                .digits = std::string(from),
-                .replacement = std::string(to)};
-      }
-    } else if (is_digits(label)) {
+    const std::vector<std::string_view> sides = aoc::split(label, "->");
+    if (sides.size() == 1 && is_digits(label)) {
       return {.kind = Kind::kAppend, .digits = std::string(label)};
+    }
+    if (sides.size() == 2 && is_digits(sides[0]) && is_digits(sides[1])) {
+      return {.kind = Kind::kReplace,
+              .digits = std::string(sides[0]),
+              .replacement = std::string(sides[1])};
     }
   }
   throw std::invalid_argument(std::format("Unknown button {:?}", word));
@@ -227,28 +223,38 @@ std::vector<Value> press_all(std::string_view buttons, Value value,
 }
 
 TEST(Day05, Buttons) {
-  EXPECT_EQ(press_all("[3] [3]", 0), (std::vector<Value>{3, 33}));
-  EXPECT_EQ(press_all("[*11]", 0), (std::vector<Value>{0}));
-  EXPECT_EQ(press_all("[*11]", 123), (std::vector<Value>{1353}));
-  EXPECT_EQ(press_all("[/7] [/7]", 118), (std::vector<Value>{16, 2}));
-  EXPECT_EQ(press_all("[1->8]", 101), (std::vector<Value>{808}));
-  EXPECT_EQ(press_all("[0->8]", 0), (std::vector<Value>{8}));
-  EXPECT_EQ(press_all("[oct] [oct]", 123), (std::vector<Value>{173, 255}));
-  EXPECT_EQ(press_all("[bksp] [bksp] [bksp]", 26),
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 3), 0),
+            (std::vector<Value>{3, 33}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 4), 0),
+            (std::vector<Value>{0}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 4), 123),
+            (std::vector<Value>{1353}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 5), 118),
+            (std::vector<Value>{16, 2}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 6), 101),
+            (std::vector<Value>{808}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 7), 0),
+            (std::vector<Value>{8}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 8), 123),
+            (std::vector<Value>{173, 255}));
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 9), 26),
             (std::vector<Value>{2, 0, 0}));
 }
 
 TEST(Day05, ButtonsThatWouldExceedFourDigitsDoNothing) {
-  EXPECT_EQ(press_all("[*2] [*2]", 4096, kFourDigits),
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 10), 4096, kFourDigits),
             (std::vector<Value>{8192, 8192}));
-  EXPECT_EQ(press_all("[9] [oct] [1->99]", 1001, kFourDigits),
+  EXPECT_EQ(press_all(aoc::read_test_input(kDay, 11), 1001, kFourDigits),
             (std::vector<Value>{1001, 1751, 1751}));
 }
 
 TEST(Day05, OverflowingWithoutALimitIsAnError) {
-  EXPECT_THROW(press_all("[*2]", std::numeric_limits<Value>::max()),
+  // Their first buttons, [*2] and [9], overflow.
+  EXPECT_THROW(press_all(aoc::read_test_input(kDay, 10),
+                         std::numeric_limits<Value>::max()),
                std::overflow_error);
-  EXPECT_THROW(press_all("[9]", std::numeric_limits<Value>::max()),
+  EXPECT_THROW(press_all(aoc::read_test_input(kDay, 11),
+                         std::numeric_limits<Value>::max()),
                std::overflow_error);
 }
 
@@ -267,7 +273,7 @@ TEST(Day05, Part2) {
 
 TEST(Day05, RejectsUnknownButtons) {
   EXPECT_THROW(part1(aoc::read_test_input(kDay, 2)), std::invalid_argument);
-  EXPECT_THROW(parse("[/0]"), std::invalid_argument);
+  EXPECT_THROW(parse(aoc::read_test_input(kDay, 12)), std::invalid_argument);
 }
 
 }  // namespace

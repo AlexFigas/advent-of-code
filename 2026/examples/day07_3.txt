@@ -1,0 +1,3 @@
+SHOVEL is between A and NOWHERE
+SHOVEL is +1,-1 from A
+A is at 5,5

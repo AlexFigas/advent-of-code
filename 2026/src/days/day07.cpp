@@ -25,18 +25,9 @@ constexpr int kDay = 7;
 constexpr std::string_view kShovel = "SHOVEL";
 constexpr std::string_view kBarrel = "X";
 
-// Coordinates, or how far apart two coordinates are.
-struct Point {
-  std::int64_t x;
-  std::int64_t y;
-
-  bool operator==(const Point&) const = default;
-};
-
-// `point` written "x,y", like the instructions do.
-std::string to_string(Point point) {
-  return std::format("{},{}", point.x, point.y);
-}
+// Coordinates, or how far apart two coordinates are, which std::format writes
+// "x,y", like the instructions do.
+using aoc::Point;
 
 enum class Kind {
   kAt,       // X is at 123,456
@@ -59,9 +50,7 @@ struct Instruction {
 
 // Locations are named with capital letters.
 bool is_name(std::string_view word) {
-  return !word.empty() &&
-         word.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") ==
-             std::string_view::npos;
+  return aoc::consists_of(word, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 }
 
 // A number with an optional sign, like "123", "-2" or "+8".
@@ -74,12 +63,11 @@ std::int64_t parse_number(std::string_view text) {
 
 // Coordinates written "x,y", like "123,456" or "-2,+8".
 Point parse_point(std::string_view text) {
-  const std::size_t comma = text.find(',');
-  if (comma == std::string_view::npos) {
+  const std::vector<std::string_view> coordinates = aoc::split(text, ",");
+  if (coordinates.size() != 2) {
     throw std::invalid_argument(std::format("Not coordinates: {:?}", text));
   }
-  return {parse_number(text.substr(0, comma)),
-          parse_number(text.substr(comma + 1))};
+  return {parse_number(coordinates[0]), parse_number(coordinates[1])};
 }
 
 Instruction parse_instruction(std::string_view line) {
@@ -126,23 +114,11 @@ struct Equation {
   Point sum = {};
 };
 
-// Thrown when solving the equations needs numbers too big for std::int64_t.
-std::overflow_error too_big() {
-  return std::overflow_error(
-      "The numbers got too big to solve the location instructions");
-}
-
 // a * x - b * y. Throws std::overflow_error if that doesn't fit.
 std::int64_t combine(std::int64_t a, std::int64_t x, std::int64_t b,
                      std::int64_t y) {
-  std::int64_t ax = 0;
-  std::int64_t by = 0;
-  std::int64_t result = 0;
-  if (__builtin_mul_overflow(a, x, &ax) || __builtin_mul_overflow(b, y, &by) ||
-      __builtin_sub_overflow(ax, by, &result)) {
-    throw too_big();
-  }
-  return result;
+  return aoc::checked_subtract(aoc::checked_multiply(a, x),
+                               aoc::checked_multiply(b, y));
 }
 
 // Divides the numbers of `equation` by their greatest common divisor, which
@@ -161,7 +137,8 @@ void reduce(Equation& equation) {
     // std::gcd needs the absolute value, which the smallest std::int64_t
     // doesn't have.
     if (number == std::numeric_limits<std::int64_t>::min()) {
-      throw too_big();
+      throw std::overflow_error(
+          "The numbers got too big to solve the location instructions");
     }
     divisor = std::gcd(divisor, number);
   });
@@ -290,7 +267,7 @@ std::string where_is(std::string_view input, std::string_view location) {
     throw std::invalid_argument(
         std::format("The instructions don't pin down where {} is", location));
   }
-  return to_string(it->second);
+  return std::format("{}", it->second);
 }
 
 std::string part1(std::string_view input) { return where_is(input, kShovel); }
@@ -329,10 +306,7 @@ TEST(Day07, FindsTheExamplesLocations) {
 
 TEST(Day07, UsesEveryInstructionAboutALocation) {
   // The SHOVEL's first instruction leads nowhere, but its second one does.
-  EXPECT_EQ(part1("SHOVEL is between A and NOWHERE\n"
-                  "SHOVEL is +1,-1 from A\n"
-                  "A is at 5,5\n"),
-            "6,4");
+  EXPECT_EQ(part1(aoc::read_test_input(kDay, 3)), "6,4");
 }
 
 TEST(Day07, Part2) {
@@ -342,41 +316,32 @@ TEST(Day07, Part2) {
 
 TEST(Day07, SolvesInstructionsThatGoRoundInCircles) {
   // B needs X, and X needs B: X turns out a third of the way from C to A.
-  EXPECT_EQ(part2("A is at 0,0\n"
-                  "B is between A and X\n"
-                  "X is between B and C\n"
-                  "C is at 12,6\n"),
-            "8,4");
+  EXPECT_EQ(part2(aoc::read_test_input(kDay, 4)), "8,4");
 }
 
 TEST(Day07, RejectsInstructionsThatDisagree) {
-  EXPECT_THROW(part1("SHOVEL is at 1,2\nA is at 1,0\nSHOVEL is +0,+3 from A"),
-               std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 5)), std::invalid_argument);
 }
 
 TEST(Day07, RejectsLocationsHalfwayBetweenIntegerCoordinates) {
-  EXPECT_THROW(part1("A is at 0,0\nB is at 1,0\nSHOVEL is between A and B"),
-               std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 6)), std::invalid_argument);
 }
 
 TEST(Day07, RejectsAShovelTheInstructionsDontLeadTo) {
   // Each is only placed relative to the other.
-  EXPECT_THROW(part1("SHOVEL is +1,+1 from A\nA is -1,-1 from SHOVEL"),
-               std::invalid_argument);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 7)), std::invalid_argument);
 }
 
 TEST(Day07, RejectsNumbersTooBigToSolve) {
-  EXPECT_THROW(part1("SHOVEL is between A and B\n"
-                     "A is at 9223372036854775807,0\n"
-                     "B is at 9223372036854775807,0\n"),
-               std::overflow_error);
+  EXPECT_THROW(part1(aoc::read_test_input(kDay, 8)), std::overflow_error);
 }
 
 TEST(Day07, RejectsInvalidLines) {
-  EXPECT_THROW(parse("A is near B"), std::invalid_argument);
-  EXPECT_THROW(parse("a is at 1,2"), std::invalid_argument);
-  EXPECT_THROW(parse("A is at 1"), std::invalid_argument);
-  EXPECT_THROW(parse("A is +1,+-2 from B"), std::invalid_argument);
+  for (const int input : {9, 10, 11, 12}) {
+    EXPECT_THROW(parse(aoc::read_test_input(kDay, input)),
+                 std::invalid_argument)
+        << input;
+  }
 }
 
 }  // namespace
